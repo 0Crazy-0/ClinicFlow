@@ -66,6 +66,10 @@ public sealed class PreCheckPatientDuplicatesQueryValidator
             .WithMessage(DomainErrors.Validation.ValueTooShort)
             .MaximumLength(PhoneNumber.MaximumLength)
             .WithMessage(DomainErrors.Validation.ValueTooLong);
+        RuleFor(x => x.Phone)
+            .Matches(PhoneNumber.PhoneRegex())
+            .When(x => !string.IsNullOrWhiteSpace(x.Phone))
+            .WithMessage(DomainErrors.Validation.InvalidPhoneFormat);
         When(
             x => x.SsnLast4 is not null,
             () =>

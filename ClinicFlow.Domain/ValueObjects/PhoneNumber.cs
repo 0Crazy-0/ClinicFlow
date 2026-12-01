@@ -9,10 +9,10 @@ public partial record PhoneNumber
     public const int MinimumLength = 7;
     public const int MaximumLength = 20;
 
-    private const string PhoneRegexPattern = @"^\+?(\d[\d-. ]+)?(\([\d-. ]+\))?[\d-. ]+\d$";
+    public const string PhoneRegexPattern = @"^\+?(\d[\d-. ]+)?(\([\d-. ]+\))?[\d-. ]+\d$";
 
     [GeneratedRegex(PhoneRegexPattern)]
-    private static partial Regex PhoneRegex();
+    public static partial Regex PhoneRegex();
 
     public string Value { get; }
 

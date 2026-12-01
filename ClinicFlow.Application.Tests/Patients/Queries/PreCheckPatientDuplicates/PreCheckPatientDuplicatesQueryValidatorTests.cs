@@ -732,6 +732,38 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     }
 
     [Theory]
+    [InlineData("12345674349c")]
+    [InlineData("not-a-phone")]
+    [InlineData("+1 (555) invalid")]
+    [InlineData("1234567@890")]
+    public void Validate_ShouldHaveError_WhenPhoneHasInvalidFormat(string phone)
+    {
+        // Arrange
+        var query = new PreCheckPatientDuplicatesQuery(
+            Guid.CreateVersion7(),
+            "scootaloo",
+            "Pie",
+            new DateOnly(1999, 5, 15),
+            BiologicalSex.Female,
+            "Ponyville",
+            AddressState.California,
+            "90210",
+            Country.UnitedStates,
+            "scoot@clinicflow.test",
+            phone,
+            null
+        );
+
+        // Act
+        var result = _sut.TestValidate(query);
+
+        // Assert
+        result
+            .ShouldHaveValidationErrorFor(x => x.Phone)
+            .WithErrorMessage(DomainErrors.Validation.InvalidPhoneFormat);
+    }
+
+    [Theory]
     [InlineData("123")]
     [InlineData("12345")]
     [InlineData("12a4")]
