@@ -130,11 +130,11 @@ public class FamilyMembershipAccessAuthorizationServiceTests
         Guid targetUserId
     )
     {
-        var referenceTime = _fakeTime.GetUtcNow().UtcDateTime;
+        var referenceTime = _fakeTime.GetUtcNow();
 
         var patient = Patient.CreateProfile(
             PersonName.Create("John", null, "Doe"),
-            DateOnly.FromDateTime(referenceTime.AddYears(-yearsOld)),
+            DateOnly.FromDateTime(referenceTime.DateTime.AddYears(-yearsOld)),
             BiologicalSex.Male,
             Address.Create(
                 "123 Main Street",
@@ -142,7 +142,7 @@ public class FamilyMembershipAccessAuthorizationServiceTests
                 "90210",
                 Country.UnitedStates
             ),
-            referenceTime
+            referenceTime.DateTime
         );
 
         return new FamilyMembershipManagementAuthorizationContext

@@ -50,7 +50,7 @@ public sealed class RemoveAllowedAppointmentCategoryCommandHandler(
             new FamilyMembershipManagementAuthorizationContext
             {
                 TargetPatient = patient,
-                ReferenceTime = timeProvider.GetLocalNow().DateTime,
+                ReferenceTime = timeProvider.GetLocalNow(),
                 RequesterUserId = request.RequesterUserId,
                 TargetUserId = request.TargetUserId,
                 RequesterIsPatientsSelf = requesterIsPatientsSelf,

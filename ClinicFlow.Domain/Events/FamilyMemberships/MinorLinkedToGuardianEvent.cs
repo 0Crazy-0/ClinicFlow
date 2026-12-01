@@ -10,5 +10,5 @@ public sealed record MinorLinkedToGuardianEvent(
     Guid MinorPatientId,
     Guid GuardianUserId,
     PatientRelationship Relationship,
-    DateTime LinkedAt
+    DateTimeOffset LinkedAt
 ) : IDomainEvent;

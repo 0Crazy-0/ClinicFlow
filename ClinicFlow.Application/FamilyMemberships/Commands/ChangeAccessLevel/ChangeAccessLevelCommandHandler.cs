@@ -43,7 +43,7 @@ public sealed class ChangeAccessLevelCommandHandler(
             cancellationToken
         );
 
-        var referenceTime = timeProvider.GetLocalNow().DateTime;
+        var referenceTime = timeProvider.GetLocalNow();
 
         var isAuthorized = FamilyMembershipAccessAuthorizationService.CanManageFamilyMembership(
             new FamilyMembershipManagementAuthorizationContext
@@ -58,7 +58,7 @@ public sealed class ChangeAccessLevelCommandHandler(
 
         membership.ChangeAccessLevel(
             request.NewAccessLevel,
-            patient.GetAge(DateOnly.FromDateTime(referenceTime)),
+            patient.GetAge(DateOnly.FromDateTime(referenceTime.DateTime)),
             isAuthorized
         );
 

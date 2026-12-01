@@ -27,7 +27,7 @@ public static class FamilyMembershipAccessAuthorizationService
             return false;
 
         var patientIsMinor =
-            context.TargetPatient.GetAge(DateOnly.FromDateTime(context.ReferenceTime))
+            context.TargetPatient.GetAge(DateOnly.FromDateTime(context.ReferenceTime.DateTime))
             < MinimumAdultAge;
 
         if (patientIsMinor)

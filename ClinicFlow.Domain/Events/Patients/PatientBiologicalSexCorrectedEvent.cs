@@ -9,5 +9,5 @@ public sealed record PatientBiologicalSexCorrectedEvent(
     BiologicalSex CorrectedSex,
     Guid CorrectedByDoctorId,
     string Reason,
-    DateTime CorrectedAt
+    DateTimeOffset CorrectedAt
 ) : IDomainEvent;
