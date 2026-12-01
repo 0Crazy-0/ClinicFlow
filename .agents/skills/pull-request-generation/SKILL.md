@@ -9,7 +9,18 @@ description: Generate standardized pull request descriptions following Conventio
 
 Generate the PR description **only when the developer explicitly asks for it**. There must be sufficient context from the preceding conversation to fill every section accurately. If there is not enough context, say so; do not fabricate details.
 
-When generating the PR, also suggest a **branch name** following the same Conventional Commits prefix (e.g., `feat/add-appointment-type-crud`, `test/refine-handler-assertions`).
+When generating the PR, also suggest a **branch name** following the same Conventional Commits prefix, in lowercase with a kebab-case description:
+
+```text
+feat/add-patient-duplicate-scoring
+fix/family-membership-authorization-hardening
+refactor/extract-string-normalizer
+perf/add-composite-database-indexes
+test/refine-repository-assertions
+chore/centralize-package-management
+docs/extract-pr-generation-skill
+style/remove-em-dash-separators
+```
 
 ## PR Template
 
@@ -41,7 +52,23 @@ Titles follow **Conventional Commits** format in lowercase:
 <type>(<optional scope>): <short description>
 ```
 
-**Types:** `feat`, `fix`, `refactor`, `test`, `chore`, `docs`, `style`.
+**Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `chore`, `docs`, `style`. Real examples of each type in this repository:
+
+```text
+feat: add appointment type CRUD commands
+feat(appointments): add scheduled by user id
+fix: validate default dates
+fix(appointments): limit cancellable statuses
+refactor: extract string normalizer
+refactor(appointments): add patient lock
+perf: add composite database indexes
+perf(patients): add date of birth index
+test: correct test phase comments
+test(patient): use factory over reflection
+chore(agents): configure AI context, rules, and tooling
+docs(agents): add handler testing guidelines
+style(domain): remove redundant comment
+```
 
 **Scope rules:**
 
@@ -49,17 +76,6 @@ Titles follow **Conventional Commits** format in lowercase:
 - Predefined scopes: `appointments`, `appointment-type`, `clinical-forms`, `agents`, `penalty`, `schedule`, `doctor`, `github`, `medical-records`, `patients`, `medical-specialty`.
 - If the changes touch an area not covered by the predefined scopes, suggest a new scope that is concise and meaningful.
 - If the PR is test-related (adding, refactoring, or fixing tests), the title **must** start with `test`, never `refactor(test)`.
-
-Examples:
-
-```
-feat: add appointment type CRUD commands
-chore(agents): configure AI context, rules, and tooling
-test: correct test phase comments
-test(patient): use factory over reflection
-test(appointments): refactor creation helpers to remove flag argument
-docs: update README with setup instructions
-```
 
 **Forbidden formats**: never use branch-style casing:
 
