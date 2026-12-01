@@ -41,7 +41,7 @@ public sealed class CorrectBiologicalSexByDoctorCommandHandler(
             request.CorrectedSex,
             request.Reason,
             initiatorDoctor.Id,
-            timeProvider.GetLocalNow().DateTime
+            timeProvider.GetUtcNow()
         );
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

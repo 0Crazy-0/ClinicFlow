@@ -8,5 +8,5 @@ namespace ClinicFlow.Domain.Events.Patients;
 public sealed record PatientRegisteredByReceptionEvent(
     Guid PatientId,
     Guid ReceptionistUserId,
-    DateTime RegisteredAt
+    DateTimeOffset RegisteredAt
 ) : IDomainEvent;

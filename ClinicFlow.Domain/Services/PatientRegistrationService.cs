@@ -40,7 +40,7 @@ public static class PatientRegistrationService
         var fullName = PersonName.Create(args.FirstName, args.MiddleName, args.FirstSurname);
         var patientAge = DomainRules.ComputeAge(
             args.DateOfBirth,
-            DateOnly.FromDateTime(context.ReferenceTime)
+            DateOnly.FromDateTime(context.ReferenceTime.DateTime)
         );
 
         if (patientAge < MinimumSelfMembershipAge)
@@ -69,7 +69,7 @@ public static class PatientRegistrationService
             args.DateOfBirth,
             args.SexAtBirth,
             args.HomeAddress,
-            context.ReferenceTime,
+            context.ReferenceTime.DateTime,
             args.DuplicateOverrideReason
         );
 

@@ -40,7 +40,7 @@ public static class MinorFamilyLinkService
         ArgumentNullException.ThrowIfNull(context.GuardianPatient);
         ArgumentNullException.ThrowIfNull(context.GuardianSelfMembership);
 
-        var referenceDate = DateOnly.FromDateTime(context.ReferenceTime);
+        var referenceDate = DateOnly.FromDateTime(context.ReferenceTime.DateTime);
         var minorAge = minorPatient.GetAge(referenceDate);
 
         if (minorAge >= DomainRules.AdultAge)

@@ -49,7 +49,7 @@ public class MinorPatientRegistrationServiceTests
 
         domainEvent.PatientId.Should().Be(patient.Id);
         domainEvent.ReceptionistUserId.Should().Be(context.ReceptionistUserId);
-        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow().UtcDateTime);
+        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow());
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public class MinorPatientRegistrationServiceTests
 
         domainEvent.PatientId.Should().Be(patient.Id);
         domainEvent.ReceptionistUserId.Should().Be(context.ReceptionistUserId);
-        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow().UtcDateTime);
+        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow());
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public class MinorPatientRegistrationServiceTests
 
         domainEvent.PatientId.Should().Be(patient.Id);
         domainEvent.ReceptionistUserId.Should().Be(context.ReceptionistUserId);
-        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow().UtcDateTime);
+        domainEvent.RegisteredAt.Should().Be(_fakeTime.GetUtcNow());
     }
 
     [Fact]
@@ -365,11 +365,11 @@ public class MinorPatientRegistrationServiceTests
             GuardianSelfMembership = FamilyMembership.CreateSelf(
                 guardianPatient.Id,
                 Guid.CreateVersion7(),
-                _fakeTime.GetUtcNow().UtcDateTime
+                _fakeTime.GetUtcNow()
             ),
             ActiveFamilyMemberCount = 2,
             ReceptionistUserId = Guid.CreateVersion7(),
-            ReferenceTime = _fakeTime.GetUtcNow().UtcDateTime,
+            ReferenceTime = _fakeTime.GetUtcNow(),
         };
     }
 

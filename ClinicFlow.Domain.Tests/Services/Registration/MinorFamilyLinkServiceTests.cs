@@ -184,7 +184,7 @@ public class MinorFamilyLinkServiceTests
     public void Link_ShouldCreateFullAccessMembershipWithDomainEvent_WhenValidParameters()
     {
         // Arrange
-        var referenceTime = _fakeTime.GetUtcNow().UtcDateTime;
+        var referenceTime = _fakeTime.GetUtcNow();
         var minorPatient = CreateMinorPatient();
         var guardianPatient = CreateAdultPatient();
 
@@ -298,10 +298,10 @@ public class MinorFamilyLinkServiceTests
             GuardianSelfMembership = FamilyMembership.CreateSelf(
                 guardianPatient.Id,
                 Guid.CreateVersion7(),
-                _fakeTime.GetUtcNow().UtcDateTime
+                _fakeTime.GetUtcNow()
             ),
             ActiveFamilyMemberCount = 2,
-            ReferenceTime = _fakeTime.GetUtcNow().UtcDateTime,
+            ReferenceTime = _fakeTime.GetUtcNow(),
         };
     }
 }

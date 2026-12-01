@@ -17,5 +17,5 @@ public sealed record class PatientRegistrationContext
     /// </remarks>
     public required User PendingUser { get; init; }
     public Guid ReceptionistUserId { get; init; }
-    public DateTime ReferenceTime { get; init; }
+    public DateTimeOffset ReferenceTime { get; init; }
 }

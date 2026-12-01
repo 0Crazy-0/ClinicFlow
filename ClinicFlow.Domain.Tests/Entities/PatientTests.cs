@@ -490,7 +490,7 @@ public class PatientTests
 
         var correctedByDoctorId = Guid.CreateVersion7();
         var reason = "reason";
-        var correctedAt = _fakeTime.GetUtcNow().UtcDateTime;
+        var correctedAt = _fakeTime.GetUtcNow();
 
         // Act
         patient.CorrectBiologicalSex(

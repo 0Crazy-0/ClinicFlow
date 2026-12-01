@@ -122,7 +122,7 @@ public class Patient : BaseEntity
         BiologicalSex correctedSex,
         string reason,
         Guid correctedByDoctorId,
-        DateTime correctedAt
+        DateTimeOffset correctedAt
     )
     {
         Guard.IsDefined(correctedSex);

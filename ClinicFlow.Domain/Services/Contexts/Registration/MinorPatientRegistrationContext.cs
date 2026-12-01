@@ -18,5 +18,5 @@ public sealed record class MinorPatientRegistrationContext
     public required FamilyMembership GuardianSelfMembership { get; init; }
     public int ActiveFamilyMemberCount { get; init; }
     public Guid ReceptionistUserId { get; init; }
-    public DateTime ReferenceTime { get; init; }
+    public DateTimeOffset ReferenceTime { get; init; }
 }
