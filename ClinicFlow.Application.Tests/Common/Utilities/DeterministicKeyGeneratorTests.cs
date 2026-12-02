@@ -6,6 +6,35 @@ namespace ClinicFlow.Application.Tests.Common.Utilities;
 public class DeterministicKeyGeneratorTests
 {
     [Fact]
+    public void FromValue_ShouldReturnSameGuid_ForSameInput()
+    {
+        // Arrange
+        var value = "1990-01-01";
+
+        // Act
+        var key1 = DeterministicKeyGenerator.FromValue(value);
+        var key2 = DeterministicKeyGenerator.FromValue(value);
+
+        // Assert
+        key1.Should().Be(key2);
+    }
+
+    [Fact]
+    public void FromValue_ShouldReturnDifferentGuid_ForDifferentInputs()
+    {
+        // Arrange
+        var value1 = "1990-01-01";
+        var value2 = "1990-01-02";
+
+        // Act
+        var key1 = DeterministicKeyGenerator.FromValue(value1);
+        var key2 = DeterministicKeyGenerator.FromValue(value2);
+
+        // Assert
+        key1.Should().NotBe(key2);
+    }
+
+    [Fact]
     public void FromComposite_ShouldReturnSameGuid_ForSameInputs()
     {
         // Arrange
