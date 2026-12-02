@@ -12,12 +12,23 @@ namespace ClinicFlow.Application.Common.Utilities;
 /// </remarks>
 public static class DeterministicKeyGenerator
 {
+    public static Guid FromValue(string value)
+    {
+        var normalized = string.Create(CultureInfo.InvariantCulture, $"{value.Length}:{value}");
+        return HashToGuid(normalized);
+    }
+
     public static Guid FromComposite(string first, string second)
     {
         var normalized = string.Create(
             CultureInfo.InvariantCulture,
             $"{first.Length}:{first}{second.Length}:{second}"
         );
+        return HashToGuid(normalized);
+    }
+
+    private static Guid HashToGuid(string normalized)
+    {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(normalized));
         return new Guid(hash[..16]);
     }

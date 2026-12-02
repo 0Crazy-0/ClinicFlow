@@ -41,10 +41,7 @@ public sealed class RegisterPatientByReceptionCommandHandler(
             );
 
         var fullName = PersonName.Create(request.FirstName, request.MiddleName, request.LastName);
-        var lockKey = DeterministicKeyGenerator.FromComposite(
-            fullName.SearchName,
-            request.DateOfBirth.ToString("O")
-        );
+        var lockKey = DeterministicKeyGenerator.FromValue(request.DateOfBirth.ToString("O"));
 
         return unitOfWork.ExecuteWithLockAsync(
             lockKey,

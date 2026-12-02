@@ -156,8 +156,7 @@ public class RegisterPatientByReceptionCommandHandlerTests
         // Arrange
         var command = CreateCommand(ssnLast4: "1234");
         var fullName = PersonName.Create(command.FirstName, command.MiddleName, command.LastName);
-        var expectedLockKey = DeterministicKeyGenerator.FromComposite(
-            fullName.SearchName,
+        var expectedLockKey = DeterministicKeyGenerator.FromValue(
             command.DateOfBirth.ToString("O")
         );
 
