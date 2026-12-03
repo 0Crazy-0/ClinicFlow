@@ -480,7 +480,7 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
         new(
             Guid.CreateVersion7(),
             "Princess Celestia",
-            MiddleName: null,
+            MiddleName: "Test",
             "Test",
             DateOnly.FromDateTime(_fakeTime.GetLocalNow().DateTime.AddYears(-10)),
             BiologicalSex.Female,
@@ -489,7 +489,7 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
             "90210",
             Country.UnitedStates,
             SsnLast4: "1234",
-            DuplicateOverrideReason: null,
+            DuplicateOverrideReason: "A crazy reason",
             Guid.CreateVersion7(),
             PatientRelationship.Child,
             LegalAuthorityType.Parent
