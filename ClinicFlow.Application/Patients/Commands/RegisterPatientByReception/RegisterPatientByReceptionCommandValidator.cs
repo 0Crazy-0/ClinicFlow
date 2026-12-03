@@ -47,6 +47,8 @@ public sealed class RegisterPatientByReceptionCommandValidator
             .WithMessage(DomainErrors.Validation.ValueTooLong);
 
         RuleFor(x => x.DateOfBirth)
+            .NotEqual(default(DateOnly))
+            .WithMessage(DomainErrors.Validation.ValueRequired)
             .LessThanOrEqualTo(_ => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))
             .WithMessage(DomainErrors.Validation.ValueCannotBeInFuture);
 
