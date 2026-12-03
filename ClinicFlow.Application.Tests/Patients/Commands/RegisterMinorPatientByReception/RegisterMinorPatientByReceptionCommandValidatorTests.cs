@@ -244,6 +244,21 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
     }
 
     [Fact]
+    public void Validate_ShouldHaveError_WhenDateOfBirthIsDefault()
+    {
+        // Arrange
+        var command = CreateCommand() with { DateOfBirth = default };
+
+        // Act
+        var result = _sut.TestValidate(command);
+
+        // Assert
+        result
+            .ShouldHaveValidationErrorFor(x => x.DateOfBirth)
+            .WithErrorMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Fact]
     public void Validate_ShouldHaveError_WhenSexAtBirthIsInvalid()
     {
         // Arrange
