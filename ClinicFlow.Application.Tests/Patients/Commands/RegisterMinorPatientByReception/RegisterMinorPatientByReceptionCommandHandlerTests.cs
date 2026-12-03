@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using ClinicFlow.Application.Common.Utilities;
 using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Patients.Commands.RegisterMinorPatientByReception;
 using ClinicFlow.Domain.Common;
@@ -154,9 +153,7 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
         );
 
         var fullName = PersonName.Create(command.FirstName, command.MiddleName, command.LastName);
-        var expectedLockKey = DeterministicKeyGenerator.FromValue(
-            command.DateOfBirth.ToString("O")
-        );
+        var expectedLockKey = command.GuardianUserId;
 
         _familyMembershipRepositoryMock
             .Setup(x =>

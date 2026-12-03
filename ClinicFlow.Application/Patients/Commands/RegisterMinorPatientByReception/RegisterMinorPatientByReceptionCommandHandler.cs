@@ -1,4 +1,3 @@
-using ClinicFlow.Application.Common.Utilities;
 using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -40,10 +39,9 @@ public sealed class RegisterMinorPatientByReceptionCommandHandler(
             throw new DomainValidationException(DomainErrors.PatientRegistration.MinorRequired);
 
         var fullName = PersonName.Create(request.FirstName, request.MiddleName, request.LastName);
-        var lockKey = DeterministicKeyGenerator.FromValue(request.DateOfBirth.ToString("O"));
 
         return unitOfWork.ExecuteWithLockAsync(
-            lockKey,
+            request.GuardianUserId,
             async cancellationToken =>
             {
                 var guardianSelfMembership =
