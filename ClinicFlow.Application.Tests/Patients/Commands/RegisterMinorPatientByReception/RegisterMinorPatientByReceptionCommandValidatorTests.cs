@@ -491,7 +491,7 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
             SsnLast4: "1234",
             DuplicateOverrideReason: "A crazy reason",
             Guid.CreateVersion7(),
-            PatientRelationship.Child,
+            PatientRelationship.Parent,
             LegalAuthorityType.Parent
         );
 }
