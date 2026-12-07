@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Common.Validators;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.ValueObjects;
 using FluentValidation;
@@ -9,14 +10,7 @@ public sealed class RegisterReceptionistUserCommandValidator
 {
     public RegisterReceptionistUserCommandValidator()
     {
-        RuleFor(x => x.Email)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.ValueRequired)
-            .MaximumLength(EmailAddress.MaximumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooLong)
-            .Matches(EmailAddress.EmailRegex())
-            .WithMessage(DomainErrors.Validation.InvalidValue);
+        RuleFor(x => x.Email).ValidEmailAddress();
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired)

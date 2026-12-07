@@ -66,6 +66,8 @@ public class ProvisionPatientPortalAccountCommandValidatorTests
     [InlineData("user @mail.com")]
     [InlineData("user@ mail.com")]
     [InlineData("user@mail .com")]
+    [InlineData("derpy@clinic.com\n")]
+    [InlineData("derpy@clinic.com\r\n")]
     public void Validate_ShouldHaveError_WhenEmailHasInvalidFormat(string email)
     {
         // Arrange
