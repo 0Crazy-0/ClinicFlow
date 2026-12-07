@@ -154,4 +154,11 @@ public class PhoneNumberTests
         // Assert
         phone.Digits.Should().Be(expectedDigits);
     }
+
+    [Fact]
+    public void PhoneRegex_ShouldRejectTrailingNewline()
+    {
+        // Act & Assert
+        PhoneNumber.PhoneRegex().IsMatch("1234567\n").Should().BeFalse();
+    }
 }

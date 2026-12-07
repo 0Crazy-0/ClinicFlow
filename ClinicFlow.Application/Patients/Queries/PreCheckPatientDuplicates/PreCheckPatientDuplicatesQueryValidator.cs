@@ -53,17 +53,7 @@ public sealed class PreCheckPatientDuplicatesQueryValidator
             .IsInEnum()
             .WithMessage(DomainErrors.Validation.InvalidEnumValue);
         RuleFor(x => x.Email).ValidEmailAddress();
-        RuleFor(x => x.Phone)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.ValueRequired)
-            .MinimumLength(PhoneNumber.MinimumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooShort)
-            .MaximumLength(PhoneNumber.MaximumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooLong);
-        RuleFor(x => x.Phone)
-            .Matches(PhoneNumber.PhoneRegex())
-            .When(x => !string.IsNullOrWhiteSpace(x.Phone))
-            .WithMessage(DomainErrors.Validation.InvalidPhoneFormat);
+        RuleFor(x => x.Phone).ValidPhoneNumber();
         When(
             x => x.SsnLast4 is not null,
             () =>
