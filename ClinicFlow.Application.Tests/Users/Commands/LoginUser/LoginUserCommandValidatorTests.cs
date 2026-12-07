@@ -40,11 +40,15 @@ public class LoginUserCommandValidatorTests
             .WithErrorMessage(DomainErrors.Validation.ValueRequired);
     }
 
-    [Fact]
-    public void Validate_ShouldFail_WhenEmailFormatIsInvalid()
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("test@clinic.com\n")]
+    [InlineData("test@clinic.com\r\n")]
+    [InlineData("  test@clinic.com\n")]
+    public void Validate_ShouldFail_WhenEmailFormatIsInvalid(string email)
     {
         // Arrange
-        var command = new LoginUserCommand("not-an-email", "password123");
+        var command = new LoginUserCommand(email, "password123");
 
         // Act
         var result = _sut.TestValidate(command);

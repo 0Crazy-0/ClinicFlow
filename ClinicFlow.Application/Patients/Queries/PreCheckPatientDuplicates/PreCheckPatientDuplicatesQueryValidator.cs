@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Common.Validators;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.ValueObjects;
@@ -51,25 +52,8 @@ public sealed class PreCheckPatientDuplicatesQueryValidator
         RuleFor(x => x.AddressCountry)
             .IsInEnum()
             .WithMessage(DomainErrors.Validation.InvalidEnumValue);
-        RuleFor(x => x.Email)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.ValueRequired)
-            .MaximumLength(EmailAddress.MaximumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooLong)
-            .Matches(EmailAddress.EmailRegex())
-            .WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.Phone)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.ValueRequired)
-            .MinimumLength(PhoneNumber.MinimumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooShort)
-            .MaximumLength(PhoneNumber.MaximumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooLong);
-        RuleFor(x => x.Phone)
-            .Matches(PhoneNumber.PhoneRegex())
-            .When(x => !string.IsNullOrWhiteSpace(x.Phone))
-            .WithMessage(DomainErrors.Validation.InvalidPhoneFormat);
+        RuleFor(x => x.Email).ValidEmailAddress();
+        RuleFor(x => x.Phone).ValidPhoneNumber();
         When(
             x => x.SsnLast4 is not null,
             () =>

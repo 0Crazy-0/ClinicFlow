@@ -66,6 +66,8 @@ public class ProvisionPatientPortalAccountCommandValidatorTests
     [InlineData("user @mail.com")]
     [InlineData("user@ mail.com")]
     [InlineData("user@mail .com")]
+    [InlineData("derpy@clinic.com\n")]
+    [InlineData("derpy@clinic.com\r\n")]
     public void Validate_ShouldHaveError_WhenEmailHasInvalidFormat(string email)
     {
         // Arrange
@@ -156,6 +158,8 @@ public class ProvisionPatientPortalAccountCommandValidatorTests
     [InlineData("not-a-phone")]
     [InlineData("1234567@890")]
     [InlineData("+1 (555) invalid")]
+    [InlineData("   555-1234\n")]
+    [InlineData("555-1234\r\n")]
     public void Validate_ShouldHaveError_WhenPhoneHasInvalidFormat(string phone)
     {
         // Arrange
