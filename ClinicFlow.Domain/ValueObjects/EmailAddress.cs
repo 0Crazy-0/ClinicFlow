@@ -11,7 +11,7 @@ public partial record EmailAddress
     private const string EmailRegexPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+\z";
 
     [GeneratedRegex(EmailRegexPattern)]
-    private static partial Regex EmailRegex();
+    public static partial Regex EmailRegex();
 
     public string Value { get; }
 
