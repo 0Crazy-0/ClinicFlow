@@ -4,7 +4,7 @@ using FluentValidation;
 
 namespace ClinicFlow.Application.Common.Validators;
 
-internal static class PhoneValidationExtensions
+public static class PhoneValidationExtensions
 {
     public static IRuleBuilderOptions<T, string> ValidPhoneNumber<T>(
         this IRuleBuilderInitial<T, string> ruleBuilder
