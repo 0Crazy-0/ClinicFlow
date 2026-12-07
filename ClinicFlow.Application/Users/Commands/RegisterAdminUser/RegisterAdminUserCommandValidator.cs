@@ -8,14 +8,14 @@ public sealed class RegisterAdminUserCommandValidator : AbstractValidator<Regist
 {
     public RegisterAdminUserCommandValidator()
     {
-        RuleFor(x => x.Email).NotEmpty().WithMessage(DomainErrors.Validation.ValueRequired);
         RuleFor(x => x.Email)
-            .EmailAddress()
-            .When(x => !string.IsNullOrWhiteSpace(x.Email))
-            .WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.Email)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .WithMessage(DomainErrors.Validation.ValueRequired)
             .MaximumLength(EmailAddress.MaximumLength)
-            .WithMessage(DomainErrors.Validation.ValueTooLong);
+            .WithMessage(DomainErrors.Validation.ValueTooLong)
+            .Matches(EmailAddress.EmailRegex())
+            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired)
