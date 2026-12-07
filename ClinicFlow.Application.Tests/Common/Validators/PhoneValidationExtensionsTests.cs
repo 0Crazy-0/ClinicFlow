@@ -63,6 +63,22 @@ public class PhoneValidationExtensionsTests
     }
 
     [Fact]
+    public void Validate_ShouldHaveOnlyTooShortError_WhenPaddedPhoneTrimmedIsShorterThanMinimumLength()
+    {
+        // Arrange
+        var model = new TestPhoneModel($" {new string('1', PhoneNumber.MinimumLength - 1)} ");
+
+        // Act
+        var result = _sut.TestValidate(model);
+
+        // Assert
+        result
+            .ShouldHaveValidationErrorFor(x => x.Phone)
+            .WithErrorMessage(DomainErrors.Validation.ValueTooShort)
+            .Only();
+    }
+
+    [Fact]
     public void Validate_ShouldHaveOnlyTooLongError_WhenPhoneExceedsMaximumLength()
     {
         // Arrange

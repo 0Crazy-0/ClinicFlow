@@ -13,12 +13,15 @@ public static class PhoneValidationExtensions
             .Cascade(CascadeMode.Stop)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired)
-            .MinimumLength(PhoneNumber.MinimumLength)
+            .Must(HasMinimumLength)
             .WithMessage(DomainErrors.Validation.ValueTooShort)
             .MaximumLength(PhoneNumber.MaximumLength)
             .WithMessage(DomainErrors.Validation.ValueTooLong)
             .Must(IsValidPhoneFormat)
             .WithMessage(DomainErrors.Validation.InvalidPhoneFormat);
+
+    private static bool HasMinimumLength(string phone) =>
+        phone.Trim().Length >= PhoneNumber.MinimumLength;
 
     private static bool IsValidPhoneFormat(string phone) =>
         !phone.Contains('\n')
