@@ -60,11 +60,16 @@ public class ProvisionPatientPortalAccountCommandValidatorTests
             .WithErrorMessage(DomainErrors.Validation.ValueRequired);
     }
 
-    [Fact]
-    public void Validate_ShouldHaveError_WhenEmailHasInvalidFormat()
+    [Theory]
+    [InlineData("not-an-email")]
+    [InlineData("a@b")]
+    [InlineData("user @mail.com")]
+    [InlineData("user@ mail.com")]
+    [InlineData("user@mail .com")]
+    public void Validate_ShouldHaveError_WhenEmailHasInvalidFormat(string email)
     {
         // Arrange
-        var command = CreateCommand() with { Email = "not-an-email" };
+        var command = CreateCommand() with { Email = email };
 
         // Act
         var result = _sut.TestValidate(command);

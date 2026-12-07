@@ -8,10 +8,10 @@ public partial record EmailAddress
 {
     public const int MaximumLength = 254;
 
-    private const string EmailRegexPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+$";
+    private const string EmailRegexPattern = @"^[^@\s]+@[^@\s]+\.[^@\s]+\z";
 
     [GeneratedRegex(EmailRegexPattern)]
-    private static partial Regex EmailRegex();
+    public static partial Regex EmailRegex();
 
     public string Value { get; }
 
