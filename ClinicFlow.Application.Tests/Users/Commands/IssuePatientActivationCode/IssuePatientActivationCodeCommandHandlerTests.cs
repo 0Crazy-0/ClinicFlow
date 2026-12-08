@@ -288,7 +288,7 @@ public class IssuePatientActivationCodeCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ShouldThrowBusinessRuleValidationException_WhenActiveSelfMembershipDoesNotExist()
+    public async Task Handle_ShouldThrowEntityNotFoundException_WhenActiveSelfMembershipDoesNotExist()
     {
         // Arrange
         var patient = CreatePatient();
@@ -308,9 +308,10 @@ public class IssuePatientActivationCodeCommandHandlerTests
         var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        await act.Should()
-            .ThrowAsync<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.FamilyMembership.CannotBeSelf);
+        var exceptionAssertion = await act.Should()
+            .ThrowAsync<EntityNotFoundException>()
+            .WithMessage(DomainErrors.General.NotFound);
+        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
 
         _unitOfWorkMock.Verify(
             x =>

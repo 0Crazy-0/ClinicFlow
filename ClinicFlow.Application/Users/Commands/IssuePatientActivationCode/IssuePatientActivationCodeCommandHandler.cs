@@ -43,8 +43,10 @@ public sealed class IssuePatientActivationCodeCommandHandler(
                         patient.Id,
                         cancellationToken
                     )
-                    ?? throw new BusinessRuleValidationException(
-                        DomainErrors.FamilyMembership.CannotBeSelf
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(FamilyMembership),
+                        patient.Id
                     );
 
                 var accountUser = await userRepository.GetByIdAsync(
