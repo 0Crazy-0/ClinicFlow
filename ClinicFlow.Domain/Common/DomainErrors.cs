@@ -291,4 +291,9 @@ public static class DomainErrors
         public const string MinorRequired = "PATIENT_REGISTRATION_MINOR_REQUIRED";
         public const string DuplicateSuspected = "PATIENT_REGISTRATION_DUPLICATE_SUSPECTED";
     }
+
+    public static class PatientActivationCode
+    {
+        public const string AccountAlreadyActivated = "ACTIVATION_ACCOUNT_ALREADY_ACTIVATED";
+    }
 }

@@ -213,6 +213,94 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
     }
 
     [Fact]
+    public async Task GetActiveSelfMembershipByPatientIdAsync_ShouldReturnMembership_WhenExistsAndActive()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateSelf(patient.Id, user.Id, _fakeTime.GetUtcNow());
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveSelfMembershipByPatientIdAsync(
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeEquivalentTo(membership);
+    }
+
+    [Fact]
+    public async Task GetActiveSelfMembershipByPatientIdAsync_ShouldReturnNull_WhenMembershipIsTerminated()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateSelf(patient.Id, user.Id, _fakeTime.GetUtcNow());
+
+        membership.CloseSelfMembership(_fakeTime.GetUtcNow().AddHours(1));
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveSelfMembershipByPatientIdAsync(
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetActiveSelfMembershipByPatientIdAsync_ShouldReturnNull_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentPatientId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.GetActiveSelfMembershipByPatientIdAsync(
+            nonExistentPatientId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetActiveSelfMembershipByPatientIdAsync_ShouldReturnNull_WhenPatientHasOnlyFamilyMember()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateAdultFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            FamilyMembershipAccessLevel.Full,
+            FamilyMembership.MinimumAdultAge,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveSelfMembershipByPatientIdAsync(
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetActiveMembershipAsync_ShouldReturnMembership_WhenExistsAndActive()
     {
         // Arrange
