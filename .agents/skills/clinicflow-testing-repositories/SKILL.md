@@ -5,7 +5,7 @@ description: Use this skill alongside clinicflow-testing-base when writing tests
 
 # ClinicFlow Testing Repositories
 
-Specific rules and conventions for testing repository implementations in the Infrastructure layer. These are **integration tests** that run against a real PostgreSQL database via Testcontainers.
+Specific rules and conventions for testing repository implementations in the Infrastructure layer. These are **integration tests** that run against a real PostgreSQL database via Testcontainers. They live in `ClinicFlow.Infrastructure.IntegrationTests` (`Persistence/Repositories/`, `Persistence/Seeding/`, and `Persistence/UnitOfWorkLockTests.cs`). `ClinicFlow.Infrastructure.Tests` holds the infrastructure unit tests and references neither Testcontainers nor Respawn, so database-backed tests must never be placed there.
 
 ## Fixture Lifecycle
 
