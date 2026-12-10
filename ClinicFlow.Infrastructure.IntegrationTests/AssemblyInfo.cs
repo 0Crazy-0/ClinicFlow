@@ -1,4 +1,4 @@
-using ClinicFlow.Infrastructure.Tests.Shared;
+using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using Xunit.Sdk;
 using Xunit.v3;
 

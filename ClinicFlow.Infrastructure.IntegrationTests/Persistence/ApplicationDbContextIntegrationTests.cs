@@ -2,12 +2,12 @@ using AwesomeAssertions;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.ValueObjects;
+using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using ClinicFlow.Infrastructure.Persistence;
-using ClinicFlow.Infrastructure.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 
-namespace ClinicFlow.Infrastructure.Tests.Persistence;
+namespace ClinicFlow.Infrastructure.IntegrationTests.Persistence;
 
 public class ApplicationDbContextIntegrationTests(PostgresFixture fixture) : IAsyncLifetime
 {

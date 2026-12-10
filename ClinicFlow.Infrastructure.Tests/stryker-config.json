@@ -19,7 +19,8 @@
             "!**/ApplicationDbContextFactory.cs",
             "!**/ColumnNames.cs",
             "!**/Options/**",
-            "!**/Seeding/**"
+            "!**/Seeding/**",
+            "!**/Repositories/**"
         ]
     }
 }
