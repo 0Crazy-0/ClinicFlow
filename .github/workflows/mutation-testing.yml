@@ -33,6 +33,7 @@ jobs:
             infrastructure:
               - 'ClinicFlow.Infrastructure/**'
               - 'ClinicFlow.Infrastructure.Tests/**'
+              - 'ClinicFlow.Infrastructure.IntegrationTests/**'
 
   mutation-testing:
     needs: changes
@@ -66,7 +67,7 @@ jobs:
         env:
           REPO_NAME: ${{ github.repository }}
         run: |
-          projects=("ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests" "ClinicFlow.Infrastructure.Tests")
+          projects=("ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests" "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests")
           for proj in "${projects[@]}"; do
             cd "$proj"
             ../tools/dotnet-stryker --version main
@@ -88,8 +89,11 @@ jobs:
       - name: Run Stryker Infrastructure (PR)
         if: github.event_name == 'pull_request' && needs.changes.outputs.infrastructure == 'true'
         run: |
-          cd ClinicFlow.Infrastructure.Tests
-          ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH"
+          for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
+            cd "$proj"
+            ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH"
+            cd ..
+          done
 
       - name: Upload HTML report
         if: always()
