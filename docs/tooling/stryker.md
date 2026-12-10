@@ -6,6 +6,7 @@ Configuration is managed through per-project `stryker-config.json` files:
 - [Domain Tests Config](../../ClinicFlow.Domain.Tests/stryker-config.json)
 - [Application Tests Config](../../ClinicFlow.Application.Tests/stryker-config.json)
 - [Infrastructure Tests Config](../../ClinicFlow.Infrastructure.Tests/stryker-config.json)
+- [Infrastructure Integration Tests Config](../../ClinicFlow.Infrastructure.IntegrationTests/stryker-config.json)
 
 For the CI workflow integration, see [.github/workflows/mutation-testing.yml](../../.github/workflows/mutation-testing.yml).
 
@@ -120,7 +121,7 @@ Each project defines three mutation score thresholds in its `stryker-config.json
 |---|---|---|---|---|
 | **Domain** | ≥ 95% | 90% | < 85% | **100% (0 surviving mutants)** |
 | **Application** | ≥ 95% | 90% | < 80% | **100% (0 surviving mutants)** |
-| **Infrastructure** | ≥ 95% | 90% | < 85% | **100% (0 surviving mutants)** |
+| **Infrastructure** (unit + integration configs) | ≥ 95% | 90% | < 85% | **100% (0 surviving mutants)** |
 
 **Domain**, **Application**, and **Infrastructure** all achieve and maintain a **100% mutation score with zero surviving mutants**. Every mutation generated across domain entities, value objects, domain services, CQRS command/query handlers, validators, repository implementations, persistence logic, and policies is either killed by the corresponding test suite or deliberately suppressed via a documented `// Stryker disable once` comment, per the policy above.
 
@@ -148,7 +149,10 @@ Certain file patterns and namespaces are globally excluded from mutation analysi
 - **`**/DTOs/**`:** Data transfer objects with no behavior.
 - **`**/*Command.cs` & `**/*Query.cs`:** CQRS message definitions (records with primary constructors).
 
-### Infrastructure Layer (`ClinicFlow.Infrastructure.Tests/stryker-config.json`)
+### Infrastructure Layer (`ClinicFlow.Infrastructure.Tests/stryker-config.json` and `ClinicFlow.Infrastructure.IntegrationTests/stryker-config.json`)
+Both configs mutate `ClinicFlow.Infrastructure.csproj`; the split follows the test project split. The unit config additionally excludes `**/Repositories/**`, and the integration config additionally excludes `**/Services/**` and `**/Time/**`, so each suite only mutates the area it covers.
+
+Excluded by both configs:
 - **`**/DependencyInjection.cs`:** Infrastructure service registrations.
 - **`**/Migrations/**`:** EF Core auto-generated migration history.
 - **`**/Configurations/**`:** EF Core Fluent API entity configurations.
@@ -156,6 +160,13 @@ Certain file patterns and namespaces are globally excluded from mutation analysi
 - **`**/ColumnNames.cs`:** Database column name constants.
 - **`**/Options/**`:** Configuration binding option classes.
 - **`**/Seeding/**`:** Database seed data generators.
+
+Excluded only by the unit config (`ClinicFlow.Infrastructure.Tests`):
+- **`**/Repositories/**`:** Repository tests live in `ClinicFlow.Infrastructure.IntegrationTests` and run against real PostgreSQL.
+
+Excluded only by the integration config (`ClinicFlow.Infrastructure.IntegrationTests`):
+- **`**/Services/**`:** Service tests (hashers, security options) live in `ClinicFlow.Infrastructure.Tests`.
+- **`**/Time/**`:** Time tests live in `ClinicFlow.Infrastructure.Tests`.
 
 ---
 
@@ -478,14 +489,15 @@ Infrastructure repository tests run against a real PostgreSQL container via **Te
 For this reason, **it is strongly recommended to target specific repository files with single concurrency (`--concurrency 1`)** when verifying infrastructure changes:
 
 ```bash
-cd ClinicFlow.Infrastructure.Tests
-
-# Target a specific repository with single concurrency
+# Target a specific repository with single concurrency (from the integration test project)
+cd ClinicFlow.Infrastructure.IntegrationTests
 dotnet stryker -m "**/ScheduleRepository.cs" --concurrency 1
 
 # Or target all repository implementations sequentially
 dotnet stryker -m "**/Repositories/*.cs" --concurrency 1
 ```
+
+For changes covered by the infrastructure unit tests (Services, Time, UnitOfWork, EF Core model), run Stryker from `ClinicFlow.Infrastructure.Tests` instead; those tests need no database.
 
 ### Reviewer and Contributor Checklist
 
