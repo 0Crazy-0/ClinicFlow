@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Common.Utilities;
 using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Users.Commands.ActivatePatientAccount;
 using ClinicFlow.Domain.Common;
@@ -29,6 +30,19 @@ public class ActivatePatientAccountCommandHandlerTests
 
     public ActivatePatientAccountCommandHandlerTests()
     {
+        _unitOfWorkMock
+            .Setup(x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (Guid _, Func<CancellationToken, Task<bool>> operation, CancellationToken ct) =>
+                    operation(ct)
+            );
+
         _sut = new ActivatePatientAccountCommandHandler(
             _fakeTime,
             _userRepositoryMock.Object,
@@ -85,6 +99,15 @@ public class ActivatePatientAccountCommandHandlerTests
         user.PasswordHash.Should().Be("new-hashed-password");
         activeCode.ConsumedAt.Should().Be(_fakeTime.GetUtcNow());
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    DeterministicKeyGenerator.FromValue(user.Email.Value),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -136,6 +159,15 @@ public class ActivatePatientAccountCommandHandlerTests
         user.ActivatedAt.Should().BeNull();
         user.PasswordHash.Should().BeNull();
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    DeterministicKeyGenerator.FromValue(user.Email.Value),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -160,6 +192,15 @@ public class ActivatePatientAccountCommandHandlerTests
         _patientActivationCodeRepositoryMock.Verify(
             x => x.GetActiveByUserIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -194,6 +235,15 @@ public class ActivatePatientAccountCommandHandlerTests
                     It.IsAny<CancellationToken>()
                 ),
             Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -232,6 +282,15 @@ public class ActivatePatientAccountCommandHandlerTests
         _patientRepositoryMock.Verify(
             x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
         );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -272,6 +331,15 @@ public class ActivatePatientAccountCommandHandlerTests
             .WithMessage(DomainErrors.General.NotFound);
         exceptionAssertion.Which.EntityName.Should().Be(nameof(Patient));
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
