@@ -146,6 +146,68 @@ public class ActivationCodeHasherTests
         otherUserHash.Should().NotBe(baseHash);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Verify_ShouldThrowArgumentException_WhenStoredHashIsEmpty(string? storedHash)
+    {
+        // Arrange
+        var sut = CreateSut();
+
+        // Act
+        var act = () => sut.Verify(Guid.CreateVersion7(), FixedActivationCode, storedHash!);
+
+        // Assert
+        act.Should().Throw<ArgumentException>().WithParameterName(nameof(storedHash));
+    }
+
+    [Fact]
+    public void Verify_ShouldReturnTrue_WhenActivationCodeMatchesStoredHash()
+    {
+        // Arrange
+        var sut = CreateSut();
+        var userId = Guid.Parse(FixedUserId);
+        var storedHash = sut.ComputeHash(userId, FixedActivationCode);
+
+        // Act
+        var result = sut.Verify(userId, FixedActivationCode, storedHash);
+
+        // Assert
+        result.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Verify_ShouldReturnFalse_WhenActivationCodeDoesNotMatchStoredHash()
+    {
+        // Arrange
+        var sut = CreateSut();
+        var userId = Guid.Parse(FixedUserId);
+        var storedHash = sut.ComputeHash(userId, FixedActivationCode);
+
+        // Act
+        var result = sut.Verify(userId, "87654321", storedHash);
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Verify_ShouldReturnFalse_WhenUserIdDoesNotMatchStoredHash()
+    {
+        // Arrange
+        var sut = CreateSut();
+        var userId = Guid.Parse(FixedUserId);
+        var otherUserId = Guid.CreateVersion7();
+        var storedHash = sut.ComputeHash(userId, FixedActivationCode);
+
+        // Act
+        var result = sut.Verify(otherUserId, FixedActivationCode, storedHash);
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
     private const string FixedUserId = "0193a5b2-7c4e-7d3f-9a1b-2c3d4e5f6071";
 
     private const string FixedActivationCode = "12345678";

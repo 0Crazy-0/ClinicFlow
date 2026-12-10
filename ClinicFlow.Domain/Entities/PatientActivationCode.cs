@@ -90,7 +90,7 @@ public class PatientActivationCode : BaseEntity
             && FailedAttempts < MaxFailedAttempts;
     }
 
-    public void RecordFailedAttempt() => FailedAttempts++;
+    internal void RecordFailedAttempt() => FailedAttempts++;
 
     /// <summary>
     /// Marks the code as used by a successful activation without checking its validity state.
@@ -99,7 +99,7 @@ public class PatientActivationCode : BaseEntity
     /// Callers must verify <see cref="IsValid"/> before calling this method,
     /// otherwise an expired, superseded, or exhausted code can be activated.
     /// </remarks>
-    public void Consume(DateTimeOffset referenceTime)
+    internal void Consume(DateTimeOffset referenceTime)
     {
         Guard.NotDefault(referenceTime);
 

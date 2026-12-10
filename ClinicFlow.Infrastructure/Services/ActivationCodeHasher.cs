@@ -45,4 +45,16 @@ public sealed class ActivationCodeHasher(string activationCodeHashKey) : IActiva
 
         return Convert.ToHexString(digest).ToLowerInvariant();
     }
+
+    public bool Verify(Guid userId, string activationCode, string storedHash)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(storedHash);
+
+        var computedHash = ComputeHash(userId, activationCode);
+
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(computedHash),
+            Encoding.UTF8.GetBytes(storedHash)
+        );
+    }
 }

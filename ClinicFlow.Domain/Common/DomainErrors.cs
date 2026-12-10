@@ -294,6 +294,7 @@ public static class DomainErrors
 
     public static class PatientActivationCode
     {
+        public const string Invalid = "ACTIVATION_INVALID";
         public const string AccountAlreadyActivated = "ACTIVATION_ACCOUNT_ALREADY_ACTIVATED";
     }
 }
