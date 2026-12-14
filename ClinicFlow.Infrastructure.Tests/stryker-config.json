@@ -21,7 +21,8 @@
             "!**/Options/**",
             "!**/Seeding/**",
             "!**/Repositories/**",
-            "!**/Persistence/UnitOfWork.Locking.cs"
+            "!**/Persistence/UnitOfWork.Locking.cs",
+            "!**/Persistence/UnitOfWork.Transactions.cs"
         ]
     }
 }

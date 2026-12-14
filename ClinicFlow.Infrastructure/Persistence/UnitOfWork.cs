@@ -34,16 +34,7 @@ public sealed partial class UnitOfWork(ApplicationDbContext dbContext, IPublishe
 
         var result = await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (dbContext.Database.CurrentTransaction is not null)
-        {
-            foreach (var domainEvent in domainEvents)
-                _pendingNotifications.Add(BuildNotification(domainEvent));
-        }
-        else
-        {
-            foreach (var domainEvent in domainEvents)
-                await publisher.Publish(BuildNotification(domainEvent), cancellationToken);
-        }
+        await DispatchDomainEventsAsync(domainEvents, cancellationToken);
 
         return result;
     }
