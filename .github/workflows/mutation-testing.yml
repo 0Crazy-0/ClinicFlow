@@ -67,12 +67,14 @@ jobs:
         env:
           REPO_NAME: ${{ github.repository }}
         run: |
+          status=0
           projects=("ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests" "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests")
           for proj in "${projects[@]}"; do
             cd "$proj"
-            ../tools/dotnet-stryker --version main
+            ../tools/dotnet-stryker --version main || status=$?
             cd ..
           done
+          exit "$status"
 
       - name: Run Stryker Domain (PR)
         if: github.event_name == 'pull_request' && needs.changes.outputs.domain == 'true'
@@ -89,11 +91,13 @@ jobs:
       - name: Run Stryker Infrastructure (PR)
         if: github.event_name == 'pull_request' && needs.changes.outputs.infrastructure == 'true'
         run: |
+          status=0
           for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
             cd "$proj"
-            ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH"
+            ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH" || status=$?
             cd ..
           done
+          exit "$status"
 
       - name: Upload HTML report
         if: always()
