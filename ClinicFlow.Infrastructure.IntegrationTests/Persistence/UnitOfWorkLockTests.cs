@@ -306,6 +306,24 @@ public class UnitOfWorkLockTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task SaveChangesAsync_ShouldClearDomainEvents_AfterCapturingThem()
+    {
+        // Arrange
+        var user = CreateUser();
+
+        var domainEvent = new TestDomainEvent();
+        user.AddDomainEvent(domainEvent);
+
+        Context.Users.Add(user);
+
+        // Act
+        await _sut.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        user.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ExecuteWithLockAsync_ShouldBlockConcurrentExecution_WhenSameLockKeyIsUsed()
     {
         // Arrange
