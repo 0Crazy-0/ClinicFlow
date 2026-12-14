@@ -150,7 +150,7 @@ Certain file patterns and namespaces are globally excluded from mutation analysi
 - **`**/*Command.cs` & `**/*Query.cs`:** CQRS message definitions (records with primary constructors).
 
 ### Infrastructure Layer (`ClinicFlow.Infrastructure.Tests/stryker-config.json` and `ClinicFlow.Infrastructure.IntegrationTests/stryker-config.json`)
-Both configs mutate `ClinicFlow.Infrastructure.csproj`; the split follows the test project split. The unit config additionally excludes `**/Repositories/**` and `**/Persistence/UnitOfWork.Locking.cs`, and the integration config additionally excludes `**/Services/**` and `**/Time/**`, so each suite only mutates the area it covers.
+Both configs mutate `ClinicFlow.Infrastructure.csproj`; the split follows the test project split. The unit config additionally excludes `**/Repositories/**`, `**/Persistence/UnitOfWork.Locking.cs`, and `**/Persistence/UnitOfWork.Transactions.cs`, and the integration config additionally excludes `**/Services/**` and `**/Time/**`, so each suite only mutates the area it covers.
 
 Excluded by both configs:
 - **`**/DependencyInjection.cs`:** Infrastructure service registrations.
@@ -164,6 +164,7 @@ Excluded by both configs:
 Excluded only by the unit config (`ClinicFlow.Infrastructure.Tests`):
 - **`**/Repositories/**`:** Repository tests live in `ClinicFlow.Infrastructure.IntegrationTests` and run against real PostgreSQL.
 - **`**/Persistence/UnitOfWork.Locking.cs`:** The `ExecuteWithLockAsync` overloads and their advisory lock helpers require a relational provider (transactions and PostgreSQL advisory locks), which the in-memory unit tests cannot exercise. Their tests live in `ClinicFlow.Infrastructure.IntegrationTests/Persistence/UnitOfWorkLockTests.cs`, so the integration config still mutates this file.
+- **`**/Persistence/UnitOfWork.Transactions.cs`:** The transaction-aware event dispatch (deferred publication versus immediate publication) requires `Database.CurrentTransaction` to be non null. The in-memory provider never exposes an active current transaction: calling `Database.BeginTransactionAsync` returns an `InMemoryTransaction` and `CurrentTransaction` remains `null` before, during, and after the transaction. In addition, the deferred notifications are only observable through `ExecuteWithLockAsync`, which requires PostgreSQL advisory locks. Both branches are covered by `ClinicFlow.Infrastructure.IntegrationTests/Persistence/UnitOfWorkLockTests.cs`, so the integration config still mutates this file.
 
 Excluded only by the integration config (`ClinicFlow.Infrastructure.IntegrationTests`):
 - **`**/Services/**`:** Service tests (hashers, security options) live in `ClinicFlow.Infrastructure.Tests`.
