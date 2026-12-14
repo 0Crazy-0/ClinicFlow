@@ -20,7 +20,8 @@
             "!**/ColumnNames.cs",
             "!**/Options/**",
             "!**/Seeding/**",
-            "!**/Repositories/**"
+            "!**/Repositories/**",
+            "!**/Persistence/UnitOfWork.Locking.cs"
         ]
     }
 }
