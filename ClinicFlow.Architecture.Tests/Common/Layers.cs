@@ -4,7 +4,7 @@ using static ArchUnitNET.Fluent.ArchRuleDefinition;
 namespace ClinicFlow.Architecture.Tests.Common;
 
 // Raw namespace filters backing the ArchUnit architectures. Each production
-// provider excludes its companion Tests namespace, so production and test
+// provider excludes its companion test namespaces, so production and test
 // pairs never overlap. ClinicFlowTypes covers every ClinicFlow assembly,
 // production and test. ArchitectureLayers exposes these filters as fluent
 // rule entry points.
@@ -43,11 +43,15 @@ public static class Layers
         .That()
         .ResideInNamespaceMatching(@"^ClinicFlow\.Infrastructure(?:\.|$)")
         .And()
-        .DoNotResideInNamespaceMatching(@"^ClinicFlow\.Infrastructure\.Tests(?:\.|$)")
+        .DoNotResideInNamespaceMatching(
+            @"^ClinicFlow\.Infrastructure\.(?:Tests|IntegrationTests)(?:\.|$)"
+        )
         .As("Infrastructure Layer");
 
     public static readonly IObjectProvider<IType> InfrastructureTestsTypes = Types()
         .That()
-        .ResideInNamespaceMatching(@"^ClinicFlow\.Infrastructure\.Tests(?:\.|$)")
+        .ResideInNamespaceMatching(
+            @"^ClinicFlow\.Infrastructure\.(?:Tests|IntegrationTests)(?:\.|$)"
+        )
         .As("Infrastructure Tests Layer");
 }
