@@ -499,7 +499,14 @@ dotnet stryker -m "**/ScheduleRepository.cs" --concurrency 1
 dotnet stryker -m "**/Repositories/*.cs" --concurrency 1
 ```
 
-For changes covered by the infrastructure unit tests (Services, Time, UnitOfWork event dispatch, EF Core model), run Stryker from `ClinicFlow.Infrastructure.Tests` instead; those tests need no database. The `UnitOfWork` lock helpers live in `UnitOfWork.Locking.cs` and are covered by `ClinicFlow.Infrastructure.IntegrationTests`.
+For changes covered by the infrastructure unit tests (Services, Time, EF Core model), run Stryker from `ClinicFlow.Infrastructure.Tests` instead; those tests need no database. The `UnitOfWork` lock helpers live in `UnitOfWork.Locking.cs` and are covered by `ClinicFlow.Infrastructure.IntegrationTests`.
+
+For changes to `UnitOfWork.Transactions.cs`, run Stryker from `ClinicFlow.Infrastructure.IntegrationTests` so transaction dispatch changes are mutation-tested by the configuration that includes that file:
+
+```bash
+cd ClinicFlow.Infrastructure.IntegrationTests
+dotnet stryker -m "**/UnitOfWork.Transactions.cs"
+```
 
 ### Reviewer and Contributor Checklist
 
