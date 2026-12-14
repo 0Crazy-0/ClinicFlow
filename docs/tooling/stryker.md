@@ -150,7 +150,7 @@ Certain file patterns and namespaces are globally excluded from mutation analysi
 - **`**/*Command.cs` & `**/*Query.cs`:** CQRS message definitions (records with primary constructors).
 
 ### Infrastructure Layer (`ClinicFlow.Infrastructure.Tests/stryker-config.json` and `ClinicFlow.Infrastructure.IntegrationTests/stryker-config.json`)
-Both configs mutate `ClinicFlow.Infrastructure.csproj`; the split follows the test project split. The unit config additionally excludes `**/Repositories/**`, and the integration config additionally excludes `**/Services/**` and `**/Time/**`, so each suite only mutates the area it covers.
+Both configs mutate `ClinicFlow.Infrastructure.csproj`; the split follows the test project split. The unit config additionally excludes `**/Repositories/**` and `**/Persistence/UnitOfWork.Locking.cs`, and the integration config additionally excludes `**/Services/**` and `**/Time/**`, so each suite only mutates the area it covers.
 
 Excluded by both configs:
 - **`**/DependencyInjection.cs`:** Infrastructure service registrations.
@@ -163,6 +163,7 @@ Excluded by both configs:
 
 Excluded only by the unit config (`ClinicFlow.Infrastructure.Tests`):
 - **`**/Repositories/**`:** Repository tests live in `ClinicFlow.Infrastructure.IntegrationTests` and run against real PostgreSQL.
+- **`**/Persistence/UnitOfWork.Locking.cs`:** The `ExecuteWithLockAsync` overloads and their advisory lock helpers require a relational provider (transactions and PostgreSQL advisory locks), which the in-memory unit tests cannot exercise. Their tests live in `ClinicFlow.Infrastructure.IntegrationTests/Persistence/UnitOfWorkLockTests.cs`, so the integration config still mutates this file.
 
 Excluded only by the integration config (`ClinicFlow.Infrastructure.IntegrationTests`):
 - **`**/Services/**`:** Service tests (hashers, security options) live in `ClinicFlow.Infrastructure.Tests`.
@@ -305,7 +306,7 @@ Stryker mutates `x.Entity.DomainEvents.Count > 0` to `x.Entity.DomainEvents.Coun
 
 ### 4. `UnitOfWork` Advisory Lock Key Conversion (`high ^ low` vs `~(high ^ low)`)
 
-**File:** [UnitOfWork.cs](../../ClinicFlow.Infrastructure/Persistence/UnitOfWork.cs)
+**File:** [UnitOfWork.Locking.cs](../../ClinicFlow.Infrastructure/Persistence/UnitOfWork.Locking.cs)
 
 ```csharp
 private static long ToStableLong(Guid guid)
@@ -340,7 +341,7 @@ Stryker applies a bitwise mutation on `high ^ low`, converting it to `~(high ^ l
 
 ### 5. `UnitOfWork` Retry ChangeTracker Clear
 
-**File:** [UnitOfWork.cs](../../ClinicFlow.Infrastructure/Persistence/UnitOfWork.cs)
+**File:** [UnitOfWork.Locking.cs](../../ClinicFlow.Infrastructure/Persistence/UnitOfWork.Locking.cs)
 
 Both `ExecuteWithLockAsync` overloads contain the same retry guard as their first statement inside the execution strategy delegate:
 
@@ -497,7 +498,7 @@ dotnet stryker -m "**/ScheduleRepository.cs" --concurrency 1
 dotnet stryker -m "**/Repositories/*.cs" --concurrency 1
 ```
 
-For changes covered by the infrastructure unit tests (Services, Time, UnitOfWork, EF Core model), run Stryker from `ClinicFlow.Infrastructure.Tests` instead; those tests need no database.
+For changes covered by the infrastructure unit tests (Services, Time, UnitOfWork event dispatch, EF Core model), run Stryker from `ClinicFlow.Infrastructure.Tests` instead; those tests need no database. The `UnitOfWork` lock helpers live in `UnitOfWork.Locking.cs` and are covered by `ClinicFlow.Infrastructure.IntegrationTests`.
 
 ### Reviewer and Contributor Checklist
 
