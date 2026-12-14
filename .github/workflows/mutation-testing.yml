@@ -68,10 +68,14 @@ jobs:
           REPO_NAME: ${{ github.repository }}
         run: |
           status=0
-          projects=("ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests" "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests")
-          for proj in "${projects[@]}"; do
+          for proj in "ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests"; do
             cd "$proj"
             ../tools/dotnet-stryker --version main || status=$?
+            cd ..
+          done
+          for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
+            cd "$proj"
+            ../tools/dotnet-stryker --concurrency 1 --version main || status=$?
             cd ..
           done
           exit "$status"
@@ -94,7 +98,7 @@ jobs:
           status=0
           for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
             cd "$proj"
-            ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH" || status=$?
+            ../tools/dotnet-stryker --concurrency 1 --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH" || status=$?
             cd ..
           done
           exit "$status"
