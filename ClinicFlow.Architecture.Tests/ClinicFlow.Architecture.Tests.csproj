@@ -29,5 +29,6 @@
     <ProjectReference Include="..\ClinicFlow.Application.Tests\ClinicFlow.Application.Tests.csproj" />
     <ProjectReference Include="..\ClinicFlow.Infrastructure\ClinicFlow.Infrastructure.csproj" />
     <ProjectReference Include="..\ClinicFlow.Infrastructure.Tests\ClinicFlow.Infrastructure.Tests.csproj" />
+    <ProjectReference Include="..\ClinicFlow.Infrastructure.IntegrationTests\ClinicFlow.Infrastructure.IntegrationTests.csproj" />
   </ItemGroup>
 </Project>

@@ -33,6 +33,7 @@ jobs:
             infrastructure:
               - 'ClinicFlow.Infrastructure/**'
               - 'ClinicFlow.Infrastructure.Tests/**'
+              - 'ClinicFlow.Infrastructure.IntegrationTests/**'
 
   mutation-testing:
     needs: changes
@@ -66,12 +67,18 @@ jobs:
         env:
           REPO_NAME: ${{ github.repository }}
         run: |
-          projects=("ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests" "ClinicFlow.Infrastructure.Tests")
-          for proj in "${projects[@]}"; do
+          status=0
+          for proj in "ClinicFlow.Domain.Tests" "ClinicFlow.Application.Tests"; do
             cd "$proj"
-            ../tools/dotnet-stryker --version main
+            ../tools/dotnet-stryker --version main || status=$?
             cd ..
           done
+          for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
+            cd "$proj"
+            ../tools/dotnet-stryker --concurrency 1 --version main || status=$?
+            cd ..
+          done
+          exit "$status"
 
       - name: Run Stryker Domain (PR)
         if: github.event_name == 'pull_request' && needs.changes.outputs.domain == 'true'
@@ -88,8 +95,13 @@ jobs:
       - name: Run Stryker Infrastructure (PR)
         if: github.event_name == 'pull_request' && needs.changes.outputs.infrastructure == 'true'
         run: |
-          cd ClinicFlow.Infrastructure.Tests
-          ../tools/dotnet-stryker --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH"
+          status=0
+          for proj in "ClinicFlow.Infrastructure.Tests" "ClinicFlow.Infrastructure.IntegrationTests"; do
+            cd "$proj"
+            ../tools/dotnet-stryker --concurrency 1 --with-baseline:"$BASE_BRANCH" --version "$PR_BRANCH" || status=$?
+            cd ..
+          done
+          exit "$status"
 
       - name: Upload HTML report
         if: always()

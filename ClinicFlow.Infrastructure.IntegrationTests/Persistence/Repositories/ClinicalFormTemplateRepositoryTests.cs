@@ -1,12 +1,12 @@
 using System.Text.Json.Nodes;
 using AwesomeAssertions;
 using ClinicFlow.Domain.Entities;
+using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using ClinicFlow.Infrastructure.Persistence;
 using ClinicFlow.Infrastructure.Persistence.Repositories;
-using ClinicFlow.Infrastructure.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClinicFlow.Infrastructure.Tests.Persistence.Repositories;
+namespace ClinicFlow.Infrastructure.IntegrationTests.Persistence.Repositories;
 
 public class ClinicalFormTemplateRepositoryTests(PostgresFixture fixture) : IAsyncLifetime
 {

@@ -2,14 +2,14 @@ using AwesomeAssertions;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using ClinicFlow.Infrastructure.Persistence;
 using ClinicFlow.Infrastructure.Persistence.Seeding;
 using ClinicFlow.Infrastructure.Persistence.Seeding.Data;
-using ClinicFlow.Infrastructure.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Time.Testing;
 
-namespace ClinicFlow.Infrastructure.Tests.Persistence.Seeding;
+namespace ClinicFlow.Infrastructure.IntegrationTests.Persistence.Seeding;
 
 public class DbSeederTests(PostgresFixture fixture) : IAsyncLifetime
 {

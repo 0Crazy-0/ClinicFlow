@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Respawn;
 using Testcontainers.PostgreSql;
 
-namespace ClinicFlow.Infrastructure.Tests.Shared;
+namespace ClinicFlow.Infrastructure.IntegrationTests.Shared;
 
 public class PostgresFixture : IAsyncLifetime
 {

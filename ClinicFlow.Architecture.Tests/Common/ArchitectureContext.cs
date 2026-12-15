@@ -14,6 +14,7 @@ public static class ArchitectureContext
             Assembly.Load("ClinicFlow.Application.Tests"),
             Assembly.Load("ClinicFlow.Infrastructure"),
             Assembly.Load("ClinicFlow.Infrastructure.Tests"),
+            Assembly.Load("ClinicFlow.Infrastructure.IntegrationTests"),
             Assembly.Load("ClinicFlow.Architecture.Tests"),
             typeof(Guid).Assembly
         )
@@ -31,7 +32,8 @@ public static class ArchitectureContext
         .LoadAssemblies(
             Assembly.Load("ClinicFlow.Domain.Tests"),
             Assembly.Load("ClinicFlow.Application.Tests"),
-            Assembly.Load("ClinicFlow.Infrastructure.Tests")
+            Assembly.Load("ClinicFlow.Infrastructure.Tests"),
+            Assembly.Load("ClinicFlow.Infrastructure.IntegrationTests")
         )
         .Build();
 }

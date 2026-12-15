@@ -2,12 +2,12 @@ using AwesomeAssertions;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.ValueObjects;
+using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using ClinicFlow.Infrastructure.Persistence;
 using ClinicFlow.Infrastructure.Persistence.Repositories;
-using ClinicFlow.Infrastructure.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 
-namespace ClinicFlow.Infrastructure.Tests.Persistence.Repositories;
+namespace ClinicFlow.Infrastructure.IntegrationTests.Persistence.Repositories;
 
 public class AppointmentTypeDefinitionRepositoryTests(PostgresFixture fixture) : IAsyncLifetime
 {

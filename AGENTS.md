@@ -28,7 +28,8 @@ ClinicFlow.Domain.Tests        → Unit tests for the domain layer
 ClinicFlow.Application         → CQRS orchestration: commands, queries, handlers, validators, behaviors
 ClinicFlow.Application.Tests   → Unit tests for the application layer
 ClinicFlow.Infrastructure      → Persistence (EF Core, configurations, migrations, seeding, repository implementations), Unit of Work
-ClinicFlow.Infrastructure.Tests → Unit/integration tests for the infrastructure layer (persistence and seeding)
+ClinicFlow.Infrastructure.Tests → Unit tests for the infrastructure layer (services, time, EF Core model, UnitOfWork)
+ClinicFlow.Infrastructure.IntegrationTests → Integration tests against real PostgreSQL via Testcontainers (repository implementations, seeding, DbContext integration, UnitOfWork locking)
 ClinicFlow.Architecture.Tests  → Architecture tests enforcing layer dependency rules (ArchUnitNET)
 ```
 
@@ -45,7 +46,8 @@ ClinicFlow.Architecture.Tests  → Architecture tests enforcing layer dependency
 | **Infrastructure** | EF Core (Relational, Design), Npgsql.EntityFrameworkCore.PostgreSQL, Microsoft.Extensions.Configuration.Binder, Bogus |
 | **Tests (Domain)** | xunit.v3, AwesomeAssertions, Moq, Microsoft.Extensions.TimeProvider.Testing |
 | **Tests (Application)** | xunit.v3, AwesomeAssertions, Moq, Microsoft.Extensions.TimeProvider.Testing |
-| **Tests (Infrastructure)** | xunit.v3, AwesomeAssertions, Moq, Microsoft.Extensions.TimeProvider.Testing, EF Core (Relational, InMemory), Respawn, Testcontainers.PostgreSql |
+| **Tests (Infrastructure)** | xunit.v3, AwesomeAssertions, Moq, Microsoft.Extensions.TimeProvider.Testing, EF Core (InMemory) |
+| **Tests (Infrastructure Integration)** | xunit.v3, AwesomeAssertions, Moq, Microsoft.Extensions.TimeProvider.Testing, EF Core (Relational), Respawn, Testcontainers.PostgreSql |
 | **Tests (Architecture)** | xunit.v3, AwesomeAssertions, TngTech.ArchUnitNET.xUnitV3 |
 
 Package versions are centrally managed in `Directory.Packages.props` (single source of truth). Do not hardcode versions here or in `.csproj` files.
@@ -283,6 +285,9 @@ See the [clinicflow-testing-domain](.agents/skills/clinicflow-testing-domain/SKI
 
 ### Application Rules
 See the [clinicflow-testing-application](.agents/skills/clinicflow-testing-application/SKILL.md) skill for rules regarding Callback Pattern, EntityNotFoundException, UnitOfWork verification, Create Handler Split, and Repository Write verification.
+
+### Infrastructure Rules
+See the [clinicflow-testing-repositories](.agents/skills/clinicflow-testing-repositories/SKILL.md) skill for rules regarding PostgresFixture lifecycle, Respawner reset, test data seeding helpers, and the soft-delete testing triad. Those database-backed tests live in `ClinicFlow.Infrastructure.IntegrationTests`; `ClinicFlow.Infrastructure.Tests` holds the unit tests and requires no database.
 
 ---
 

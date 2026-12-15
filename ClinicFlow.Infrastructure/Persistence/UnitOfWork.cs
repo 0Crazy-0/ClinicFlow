@@ -2,7 +2,6 @@ using ClinicFlow.Application.Common.Models;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Interfaces;
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 
 namespace ClinicFlow.Infrastructure.Persistence;
 
@@ -15,7 +14,8 @@ namespace ClinicFlow.Infrastructure.Persistence;
 /// ensuring consistency between persisted state and side effects.
 /// Otherwise, events are published immediately after <see cref="SaveChangesAsync"/> completes.
 /// </remarks>
-public sealed class UnitOfWork(ApplicationDbContext dbContext, IPublisher publisher) : IUnitOfWork
+public sealed partial class UnitOfWork(ApplicationDbContext dbContext, IPublisher publisher)
+    : IUnitOfWork
 {
     private readonly List<INotification> _pendingNotifications = [];
 
@@ -34,98 +34,10 @@ public sealed class UnitOfWork(ApplicationDbContext dbContext, IPublisher publis
 
         var result = await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (dbContext.Database.CurrentTransaction is not null)
-        {
-            foreach (var domainEvent in domainEvents)
-                _pendingNotifications.Add(BuildNotification(domainEvent));
-        }
-        else
-        {
-            foreach (var domainEvent in domainEvents)
-                await publisher.Publish(BuildNotification(domainEvent), cancellationToken);
-        }
+        await DispatchDomainEventsAsync(domainEvents, cancellationToken);
 
         return result;
     }
-
-    public async Task<TResult> ExecuteWithLockAsync<TResult>(
-        Guid lockKey,
-        Func<CancellationToken, Task<TResult>> operation,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var strategy = dbContext.Database.CreateExecutionStrategy();
-
-        var attempt = 0;
-        var result = await strategy.ExecuteAsync(
-            async (cancellationToken) =>
-            {
-                // Stryker disable once all: see docs/tooling/stryker.md, section "5. UnitOfWork Retry ChangeTracker Clear"
-                if (attempt++ > 0)
-                    dbContext.ChangeTracker.Clear();
-
-                _pendingNotifications.Clear();
-
-                await using var transaction = await dbContext.Database.BeginTransactionAsync(
-                    cancellationToken
-                );
-
-                await AcquireLockAsync(ToStableLong(lockKey), cancellationToken);
-
-                var operationResult = await operation(cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
-                return operationResult;
-            },
-            cancellationToken
-        );
-
-        foreach (var notification in _pendingNotifications)
-            await publisher.Publish(notification, cancellationToken);
-
-        return result;
-    }
-
-    public async Task ExecuteWithLockAsync(
-        Guid lockKey,
-        Func<CancellationToken, Task> operation,
-        CancellationToken cancellationToken = default
-    )
-    {
-        var strategy = dbContext.Database.CreateExecutionStrategy();
-
-        var attempt = 0;
-        await strategy.ExecuteAsync(
-            async (cancellationToken) =>
-            {
-                // Stryker disable once all: see docs/tooling/stryker.md, section "5. UnitOfWork Retry ChangeTracker Clear"
-                if (attempt++ > 0)
-                    dbContext.ChangeTracker.Clear();
-
-                _pendingNotifications.Clear();
-
-                await using var transaction = await dbContext.Database.BeginTransactionAsync(
-                    cancellationToken
-                );
-
-                await AcquireLockAsync(ToStableLong(lockKey), cancellationToken);
-
-                await operation(cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
-            },
-            cancellationToken
-        );
-
-        foreach (var notification in _pendingNotifications)
-            await publisher.Publish(notification, cancellationToken);
-    }
-
-    private Task<int> AcquireLockAsync(long key, CancellationToken cancellationToken) =>
-        dbContext.Database.ExecuteSqlAsync(
-            $"SELECT pg_advisory_xact_lock({key})",
-            cancellationToken
-        );
 
     private static INotification BuildNotification(object domainEvent)
     {
@@ -133,15 +45,5 @@ public sealed class UnitOfWork(ApplicationDbContext dbContext, IPublisher publis
             domainEvent.GetType()
         );
         return (INotification)Activator.CreateInstance(notificationType, domainEvent)!;
-    }
-
-    private static long ToStableLong(Guid guid)
-    {
-        Span<byte> bytes = stackalloc byte[16];
-        guid.TryWriteBytes(bytes);
-        var high = BitConverter.ToInt64(bytes[..8]);
-        var low = BitConverter.ToInt64(bytes[8..]);
-        // Stryker disable once Bitwise: see docs/tooling/stryker.md, section "4. UnitOfWork Advisory Lock Key Conversion"
-        return high ^ low;
     }
 }
