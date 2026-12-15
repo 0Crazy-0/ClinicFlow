@@ -24,10 +24,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.TimeProvider.Testing (v11.0.1)
+License notice for Microsoft.Extensions.TimeProvider.Testing (v11.1.0)
 ------------------------------------
 
-https://github.com/dotnet/extensions at 1e8c914781cf8378f3bbb547bcb024518a2be74c
+https://github.com/dotnet/extensions at ec513f282588f3913b27da41b51bca01c333b3a7
 
 https://dot.net/
 
@@ -522,10 +522,10 @@ Available at https://aka.ms/deprecateLicenseUrl
 LICENSE
 
 
-License notice for Microsoft.EntityFrameworkCore (v11.0.0)
+License notice for Microsoft.EntityFrameworkCore (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://docs.microsoft.com/ef/core/
 
@@ -536,10 +536,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.EntityFrameworkCore.Relational (v11.0.0)
+License notice for Microsoft.EntityFrameworkCore.Relational (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://docs.microsoft.com/ef/core/
 
@@ -550,10 +550,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.Configuration.Binder (v11.0.0)
+License notice for Microsoft.Extensions.Configuration.Binder (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -662,10 +662,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.EntityFrameworkCore.Abstractions (v11.0.0)
+License notice for Microsoft.EntityFrameworkCore.Abstractions (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://docs.microsoft.com/ef/core/
 
@@ -676,10 +676,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.EntityFrameworkCore.Analyzers (v11.0.0)
+License notice for Microsoft.EntityFrameworkCore.Analyzers (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://docs.microsoft.com/ef/core/
 
@@ -690,10 +690,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.Caching.Memory (v11.0.0)
+License notice for Microsoft.Extensions.Caching.Memory (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -704,10 +704,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.Configuration (v11.0.0)
+License notice for Microsoft.Extensions.Configuration (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -718,10 +718,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.DependencyInjection (v11.0.0)
+License notice for Microsoft.Extensions.DependencyInjection (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -732,10 +732,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.DependencyModel (v11.0.0)
+License notice for Microsoft.Extensions.DependencyModel (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -746,10 +746,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.Extensions.Logging (v11.0.0)
+License notice for Microsoft.Extensions.Logging (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://dot.net/
 
@@ -906,10 +906,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.EntityFrameworkCore.InMemory (v11.0.0)
+License notice for Microsoft.EntityFrameworkCore.InMemory (v11.0.1)
 ------------------------------------
 
-https://github.com/dotnet/dotnet at 297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f
+https://github.com/dotnet/dotnet at d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 https://docs.microsoft.com/ef/core/
 
