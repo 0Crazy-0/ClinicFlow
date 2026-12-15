@@ -38,10 +38,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.NET.Test.Sdk (v18.12.0)
+License notice for Microsoft.NET.Test.Sdk (v18.13.0)
 ------------------------------------
 
-https://github.com/microsoft/vstest at 8c03f23cd7df6ab28c3f1e3d112dea978eae8b0c
+https://github.com/microsoft/vstest at 9702fd9f569ed831a4b2098aedf685e5d5f28319
 
 Copyright © Microsoft Corporation. All rights reserved.
 
@@ -116,10 +116,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.CodeCoverage (v18.12.0)
+License notice for Microsoft.CodeCoverage (v18.13.0)
 ------------------------------------
 
-https://github.com/microsoft/vstest at 8c03f23cd7df6ab28c3f1e3d112dea978eae8b0c
+https://github.com/microsoft/vstest at 9702fd9f569ed831a4b2098aedf685e5d5f28319
 
 Copyright © Microsoft Corporation. All rights reserved.
 
@@ -260,10 +260,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.TestPlatform.ObjectModel (v18.12.0)
+License notice for Microsoft.TestPlatform.ObjectModel (v18.13.0)
 ------------------------------------
 
-https://github.com/microsoft/vstest at 8c03f23cd7df6ab28c3f1e3d112dea978eae8b0c
+https://github.com/microsoft/vstest at 9702fd9f569ed831a4b2098aedf685e5d5f28319
 
 Copyright © Microsoft Corporation. All rights reserved.
 
@@ -272,10 +272,10 @@ Licensed under MIT
 Available at https://licenses.nuget.org/MIT
 
 
-License notice for Microsoft.TestPlatform.TestHost (v18.12.0)
+License notice for Microsoft.TestPlatform.TestHost (v18.13.0)
 ------------------------------------
 
-https://github.com/microsoft/vstest at 8c03f23cd7df6ab28c3f1e3d112dea978eae8b0c
+https://github.com/microsoft/vstest at 9702fd9f569ed831a4b2098aedf685e5d5f28319
 
 Copyright © Microsoft Corporation. All rights reserved.
 
