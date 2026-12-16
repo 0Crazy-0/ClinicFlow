@@ -41,6 +41,9 @@ jobs:
       - name: Build
         run: dotnet build --no-restore
 
+      - name: Docker logout
+        run: docker logout
+
       - name: Test
         run: dotnet test --no-build --coverlet --coverlet-output-format opencover
 
