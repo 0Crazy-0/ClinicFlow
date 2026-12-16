@@ -30,9 +30,6 @@ public static class MinorPatientRegistrationService
         ArgumentNullException.ThrowIfNull(context.GuardianPatient);
         ArgumentNullException.ThrowIfNull(context.GuardianSelfMembership);
 
-        if (context.ReceptionistUserId == Guid.Empty)
-            throw new DomainValidationException(DomainErrors.Validation.InvalidValue);
-
         var fullName = PersonName.Create(args.FirstName, args.MiddleName, args.FirstSurname);
         var patientAge = DomainRules.ComputeAge(
             args.DateOfBirth,
@@ -77,6 +74,7 @@ public static class MinorPatientRegistrationService
                 GuardianPatient = context.GuardianPatient,
                 GuardianSelfMembership = context.GuardianSelfMembership,
                 ActiveFamilyMemberCount = context.ActiveFamilyMemberCount,
+                ReceptionistUserId = context.ReceptionistUserId,
                 ReferenceTime = context.ReferenceTime,
             }
         );

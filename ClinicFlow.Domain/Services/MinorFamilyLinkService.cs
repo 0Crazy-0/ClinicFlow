@@ -40,6 +40,9 @@ public static class MinorFamilyLinkService
         ArgumentNullException.ThrowIfNull(context.GuardianPatient);
         ArgumentNullException.ThrowIfNull(context.GuardianSelfMembership);
 
+        if (context.ReceptionistUserId == Guid.Empty)
+            throw new DomainValidationException(DomainErrors.Validation.InvalidValue);
+
         var referenceDate = DateOnly.FromDateTime(context.ReferenceTime.DateTime);
         var minorAge = minorPatient.GetAge(referenceDate);
 
@@ -70,6 +73,7 @@ public static class MinorFamilyLinkService
 
         membership.AddDomainEvent(
             new MinorLinkedToGuardianEvent(
+                context.ReceptionistUserId,
                 minorPatient.Id,
                 context.GuardianSelfMembership.UserId,
                 args.Relationship,

@@ -91,6 +91,23 @@ public class MinorFamilyLinkServiceTests
     }
 
     [Fact]
+    public void Link_ShouldThrowDomainValidationException_WhenReceptionistUserIdIsEmpty()
+    {
+        // Arrange
+        var minorPatient = CreateMinorPatient();
+        var args = CreateArgs();
+        var context = CreateValidContext() with { ReceptionistUserId = Guid.Empty };
+
+        // Act
+        var act = () => MinorFamilyLinkService.Link(minorPatient, args, context);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.InvalidValue);
+    }
+
+    [Fact]
     public void Link_ShouldThrowDomainValidationException_WhenMinorIsExactlyAdultAge()
     {
         // Arrange
@@ -189,6 +206,7 @@ public class MinorFamilyLinkServiceTests
         var guardianPatient = CreateAdultPatient();
 
         var guardianUserId = Guid.CreateVersion7();
+        var receptionistUserId = Guid.CreateVersion7();
 
         var args = new MinorFamilyLinkArgs
         {
@@ -204,6 +222,7 @@ public class MinorFamilyLinkServiceTests
                 referenceTime
             ),
             ActiveFamilyMemberCount = 2,
+            ReceptionistUserId = receptionistUserId,
             ReferenceTime = referenceTime,
         };
 
@@ -226,6 +245,7 @@ public class MinorFamilyLinkServiceTests
             .ContainSingle()
             .Subject;
 
+        domainEvent.ReceptionistUserId.Should().Be(receptionistUserId);
         domainEvent.MinorPatientId.Should().Be(minorPatient.Id);
         domainEvent.GuardianUserId.Should().Be(guardianUserId);
         domainEvent.Relationship.Should().Be(PatientRelationship.Parent);
@@ -301,6 +321,7 @@ public class MinorFamilyLinkServiceTests
                 _fakeTime.GetUtcNow()
             ),
             ActiveFamilyMemberCount = 2,
+            ReceptionistUserId = Guid.CreateVersion7(),
             ReferenceTime = _fakeTime.GetUtcNow(),
         };
     }
