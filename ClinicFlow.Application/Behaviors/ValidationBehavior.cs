@@ -9,7 +9,7 @@ namespace ClinicFlow.Application.Behaviors;
 /// </summary>
 public class ValidationBehavior<TRequest, TResponse>(IEnumerable<IValidator<TRequest>> validators)
     : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
+    where TRequest : notnull
 {
     /// <inheritdoc />
     public async Task<TResponse> Handle(
