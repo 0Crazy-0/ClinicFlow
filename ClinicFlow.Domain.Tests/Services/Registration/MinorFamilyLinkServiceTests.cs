@@ -91,6 +91,23 @@ public class MinorFamilyLinkServiceTests
     }
 
     [Fact]
+    public void Link_ShouldThrowDomainValidationException_WhenReceptionistUserIdIsEmpty()
+    {
+        // Arrange
+        var minorPatient = CreateMinorPatient();
+        var args = CreateArgs();
+        var context = CreateValidContext() with { ReceptionistUserId = Guid.Empty };
+
+        // Act
+        var act = () => MinorFamilyLinkService.Link(minorPatient, args, context);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.InvalidValue);
+    }
+
+    [Fact]
     public void Link_ShouldThrowDomainValidationException_WhenMinorIsExactlyAdultAge()
     {
         // Arrange
