@@ -370,6 +370,7 @@ public class MinorPatientRegistrationServiceTests
             ActiveFamilyMemberCount = 2,
             ReceptionistUserId = Guid.CreateVersion7(),
             ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
         };
     }
 

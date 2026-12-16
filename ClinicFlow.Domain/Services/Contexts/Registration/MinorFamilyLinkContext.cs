@@ -19,4 +19,5 @@ public sealed record class MinorFamilyLinkContext
     public int ActiveFamilyMemberCount { get; init; }
     public Guid ReceptionistUserId { get; init; }
     public DateTimeOffset ReferenceTime { get; init; }
+    public required TimeZoneInfo ClinicTimeZone { get; init; }
 }

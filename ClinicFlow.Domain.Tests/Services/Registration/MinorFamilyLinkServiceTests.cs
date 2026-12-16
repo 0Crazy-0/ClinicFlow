@@ -224,6 +224,7 @@ public class MinorFamilyLinkServiceTests
             ActiveFamilyMemberCount = 2,
             ReceptionistUserId = receptionistUserId,
             ReferenceTime = referenceTime,
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
         };
 
         // Act
@@ -323,6 +324,7 @@ public class MinorFamilyLinkServiceTests
             ActiveFamilyMemberCount = 2,
             ReceptionistUserId = Guid.CreateVersion7(),
             ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
         };
     }
 }

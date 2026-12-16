@@ -91,7 +91,8 @@ public sealed class LinkMinorToGuardianCommandHandler(
                         GuardianSelfMembership = guardianSelfMembership,
                         ActiveFamilyMemberCount = activeFamilyMemberCount,
                         ReceptionistUserId = request.ReceptionistUserId,
-                        ReferenceTime = timeProvider.GetLocalNow(),
+                        ReferenceTime = timeProvider.GetUtcNow(),
+                        ClinicTimeZone = timeProvider.LocalTimeZone,
                     }
                 );
 
