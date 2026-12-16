@@ -17,5 +17,6 @@ public sealed record class MinorFamilyLinkContext
     /// </remarks>
     public required FamilyMembership GuardianSelfMembership { get; init; }
     public int ActiveFamilyMemberCount { get; init; }
+    public Guid ReceptionistUserId { get; init; }
     public DateTimeOffset ReferenceTime { get; init; }
 }

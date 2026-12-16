@@ -7,6 +7,7 @@ namespace ClinicFlow.Domain.Events.FamilyMemberships;
 /// Occurs when a minor patient is linked to a guardian account through a family membership.
 /// </summary>
 public sealed record MinorLinkedToGuardianEvent(
+    Guid ReceptionistUserId,
     Guid MinorPatientId,
     Guid GuardianUserId,
     PatientRelationship Relationship,

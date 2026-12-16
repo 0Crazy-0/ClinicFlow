@@ -77,6 +77,7 @@ public static class MinorPatientRegistrationService
                 GuardianPatient = context.GuardianPatient,
                 GuardianSelfMembership = context.GuardianSelfMembership,
                 ActiveFamilyMemberCount = context.ActiveFamilyMemberCount,
+                ReceptionistUserId = context.ReceptionistUserId,
                 ReferenceTime = context.ReferenceTime,
             }
         );
