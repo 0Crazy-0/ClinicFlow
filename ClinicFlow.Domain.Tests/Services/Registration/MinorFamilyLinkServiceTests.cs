@@ -91,6 +91,21 @@ public class MinorFamilyLinkServiceTests
     }
 
     [Fact]
+    public void Link_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull()
+    {
+        // Arrange
+        var minorPatient = CreateMinorPatient();
+        var args = CreateArgs();
+        var context = CreateValidContext() with { ClinicTimeZone = null! };
+
+        // Act
+        var act = () => MinorFamilyLinkService.Link(minorPatient, args, context);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
+    }
+
+    [Fact]
     public void Link_ShouldThrowDomainValidationException_WhenReceptionistUserIdIsEmpty()
     {
         // Arrange

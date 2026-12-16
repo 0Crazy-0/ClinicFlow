@@ -264,6 +264,25 @@ public class MinorPatientRegistrationServiceTests
     }
 
     [Fact]
+    public void Register_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull_EvenForAdult()
+    {
+        // Arrange
+        var args = CreateMinorArgs() with
+        {
+            DateOfBirth = DateOnly
+                .FromDateTime(_fakeTime.GetUtcNow().UtcDateTime)
+                .AddYears(-DomainRules.AdultAge),
+        };
+        var context = CreateValidContext() with { ClinicTimeZone = null! };
+
+        // Act
+        var act = () => MinorPatientRegistrationService.Register(args, context);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
+    }
+
+    [Fact]
     public void Register_ShouldThrowDomainValidationException_WhenReceptionistUserIdIsEmpty()
     {
         // Arrange
