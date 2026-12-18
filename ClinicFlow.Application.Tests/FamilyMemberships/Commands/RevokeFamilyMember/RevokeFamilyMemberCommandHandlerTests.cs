@@ -91,7 +91,7 @@ public class RevokeFamilyMemberCommandHandlerTests
 
         _familyMembershipRepositoryMock.Verify(
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
+            Times.Exactly(2)
         );
         _unitOfWorkMock.Verify(
             x =>
