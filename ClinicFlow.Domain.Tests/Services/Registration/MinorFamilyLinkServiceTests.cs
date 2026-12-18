@@ -159,6 +159,7 @@ public class MinorFamilyLinkServiceTests
         );
 
         revokedMembership.Revoke(
+            revokedMembership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             revokedMembershipReferenceTime.AddDays(1)

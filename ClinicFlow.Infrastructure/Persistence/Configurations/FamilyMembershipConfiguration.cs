@@ -33,6 +33,11 @@ public sealed class FamilyMembershipConfiguration : IEntityTypeConfiguration<Fam
             .HasForeignKey(m => m.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        builder
+            .HasIndex(m => new { m.UserId, m.PatientId })
+            .IsUnique()
+            .HasFilter("\"Status\" = 'Active'");
+
         builder.HasIndex(m => new
         {
             m.UserId,

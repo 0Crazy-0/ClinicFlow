@@ -17,35 +17,47 @@ public sealed class RevokeFamilyMemberCommandHandler(
     /// <inheritdoc />
     public async Task Handle(RevokeFamilyMemberCommand request, CancellationToken cancellationToken)
     {
+        // The membership is loaded again inside the lock attempt because the unit of work
+        // detaches tracked entities before replaying a retried attempt. Mutating an instance
+        // captured here would persist nothing when the execution strategy retries.
+        var patientId = (
+            await familyMembershipRepository.GetByIdAsync(request.MembershipId, cancellationToken)
+            ?? throw new EntityNotFoundException(
+                DomainErrors.General.NotFound,
+                nameof(FamilyMembership),
+                request.MembershipId
+            )
+        ).PatientId;
+
         await unitOfWork.ExecuteWithLockAsync(
-            request.PatientId,
+            patientId,
             async cancellationToken =>
             {
-                var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.OwnerUserId,
-                    request.PatientId,
+                var target = await familyMembershipRepository.GetByIdAsync(
+                    request.MembershipId,
                     cancellationToken
                 )
                     ?? throw new EntityNotFoundException(
                         DomainErrors.General.NotFound,
                         nameof(FamilyMembership),
-                        request.PatientId
+                        request.MembershipId
                     );
 
                 var patientHasOwnSelfMembership =
                     await familyMembershipRepository.HasActiveSelfMembershipByPatientIdAsync(
-                        request.PatientId,
+                        target.PatientId,
                         cancellationToken
                     );
 
                 var hasUpcomingAppointmentRequiringGuardianForMinor =
                     await appointmentRepository.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
-                        request.PatientId,
+                        target.PatientId,
                         timeProvider.GetLocalNow().DateTime,
                         cancellationToken
                     );
 
-                membership.Revoke(
+                target.Revoke(
+                    request.RequesterUserId,
                     patientHasOwnSelfMembership,
                     hasUpcomingAppointmentRequiringGuardianForMinor,
                     timeProvider.GetUtcNow()

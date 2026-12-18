@@ -1409,6 +1409,7 @@ public class FamilyMembershipTests
 
         // Act
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: revokeTime
@@ -1420,6 +1421,27 @@ public class FamilyMembershipTests
     }
 
     [Fact]
+    public void Revoke_ShouldThrowException_WhenRequesterUserIdIsEmpty()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Revoke(
+                requesterUserId: Guid.Empty,
+                patientHasOwnSelfMembership: true,
+                hasUpcomingAppointmentRequiringGuardianForMinor: false,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Fact]
     public void Revoke_ShouldThrowException_WhenReferenceTimeIsDefault()
     {
         // Arrange
@@ -1428,6 +1450,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: default
@@ -1455,6 +1478,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: revokeTime
@@ -1464,6 +1488,36 @@ public class FamilyMembershipTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.FamilyMembership.CannotRemoveSelf);
+    }
+
+    [Fact]
+    public void Revoke_ShouldThrowException_WhenRequesterIsNotMembershipOwner()
+    {
+        // Arrange
+        var membership = FamilyMembership.CreateAdultFamilyMember(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            PatientRelationship.Child,
+            FamilyMembershipAccessLevel.Full,
+            FamilyMembership.MinimumAdultAge,
+            _fakeTime.GetUtcNow().UtcDateTime
+        );
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+        var revokeTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        // Act
+        var act = () =>
+            membership.Revoke(
+                requesterUserId: Guid.CreateVersion7(),
+                patientHasOwnSelfMembership: true,
+                hasUpcomingAppointmentRequiringGuardianForMinor: false,
+                referenceTime: revokeTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.UnauthorizedRemoval);
     }
 
     [Fact]
@@ -1482,6 +1536,7 @@ public class FamilyMembershipTests
 
         var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: actionTime
@@ -1490,6 +1545,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: actionTime
@@ -1521,6 +1577,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: actionTime
@@ -1551,6 +1608,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: true,
                 referenceTime: revokeTime
@@ -1581,6 +1639,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: false,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: revokeTime
@@ -1609,6 +1668,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: startedAt.AddSeconds(-1)
@@ -1637,6 +1697,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: startedAt
@@ -1777,6 +1838,7 @@ public class FamilyMembershipTests
 
         var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: actionTime
@@ -2385,6 +2447,7 @@ public class FamilyMembershipTests
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: _fakeTime.GetUtcNow().UtcDateTime
