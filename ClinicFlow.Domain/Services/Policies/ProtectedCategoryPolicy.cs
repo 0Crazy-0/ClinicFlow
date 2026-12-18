@@ -174,16 +174,7 @@ public static class ProtectedCategoryPolicy
         bool hasEffectiveGrant
     )
     {
-        if (category is null)
-            return false;
-
-        if (hasEffectiveGrant)
-            return false;
-
-        if (
-            patientAge < MinimumConsentAge(category.Value)
-            || patientAge >= PrivateConsentAgeOfMajority
-        )
+        if (hasEffectiveGrant || !IsProtectedByAge(category, patientAge))
             return false;
 
         if (
@@ -206,6 +197,30 @@ public static class ProtectedCategoryPolicy
     }
 
     /// <summary>
+    /// Determines whether a family member may operate on an appointment belonging to a
+    /// protected care category.
+    /// </summary>
+    /// <param name="category">The protected care category of the appointment type, or null for ordinary care.</param>
+    /// <param name="authorizedCategories">The protected categories covered by an effective consent grant for the requester's membership.</param>
+    /// <param name="authorizedAppointmentIds">The appointments covered by an effective consent grant for the requester's membership.</param>
+    /// <remarks>
+    /// Mirrors the appointment history visibility filter. The patient's own membership is
+    /// handled by the caller.
+    /// </remarks>
+    public static bool IsAppointmentAccessibleToFamilyMember(
+        ProtectedCategory? category,
+        int patientAge,
+        Guid appointmentId,
+        bool wasScheduledByRequester,
+        IReadOnlyCollection<ProtectedCategory> authorizedCategories,
+        IReadOnlyCollection<Guid> authorizedAppointmentIds
+    ) =>
+        wasScheduledByRequester
+        || (category is not null && authorizedCategories.Contains(category.Value))
+        || authorizedAppointmentIds.Contains(appointmentId)
+        || !IsProtectedByAge(category, patientAge);
+
+    /// <summary>
     /// Collects every protected care category whose statutory minimum consent age is reached by
     /// the patient's age and who is still younger than the age of majority. Applies the age
     /// criterion only: the guardian based exceptions modeled by
@@ -219,10 +234,7 @@ public static class ProtectedCategoryPolicy
     public static IReadOnlyList<ProtectedCategory> GetProtectedCategoriesFor(int patientAge) =>
         [
             .. Enum.GetValues<ProtectedCategory>()
-                .Where(category =>
-                    patientAge >= MinimumConsentAge(category)
-                    && patientAge < PrivateConsentAgeOfMajority
-                ),
+                .Where(category => IsProtectedByAge(category, patientAge)),
         ];
 
     /// <summary>
@@ -278,4 +290,9 @@ public static class ProtectedCategoryPolicy
                 )
                 && m.GuardianInvolvementDeemedAppropriate == true
             );
+
+    private static bool IsProtectedByAge(ProtectedCategory? category, int patientAge) =>
+        category is not null
+        && patientAge >= MinimumConsentAge(category.Value)
+        && patientAge < PrivateConsentAgeOfMajority;
 }
