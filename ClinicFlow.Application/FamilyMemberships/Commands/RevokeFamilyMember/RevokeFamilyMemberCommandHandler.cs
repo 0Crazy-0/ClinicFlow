@@ -17,35 +17,35 @@ public sealed class RevokeFamilyMemberCommandHandler(
     /// <inheritdoc />
     public async Task Handle(RevokeFamilyMemberCommand request, CancellationToken cancellationToken)
     {
+        var target = await familyMembershipRepository.GetByIdAsync(
+            request.MembershipId,
+            cancellationToken
+        )
+            ?? throw new EntityNotFoundException(
+                DomainErrors.General.NotFound,
+                nameof(FamilyMembership),
+                request.MembershipId
+            );
+
         await unitOfWork.ExecuteWithLockAsync(
-            request.PatientId,
+            target.PatientId,
             async cancellationToken =>
             {
-                var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.OwnerUserId,
-                    request.PatientId,
-                    cancellationToken
-                )
-                    ?? throw new EntityNotFoundException(
-                        DomainErrors.General.NotFound,
-                        nameof(FamilyMembership),
-                        request.PatientId
-                    );
-
                 var patientHasOwnSelfMembership =
                     await familyMembershipRepository.HasActiveSelfMembershipByPatientIdAsync(
-                        request.PatientId,
+                        target.PatientId,
                         cancellationToken
                     );
 
                 var hasUpcomingAppointmentRequiringGuardianForMinor =
                     await appointmentRepository.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
-                        request.PatientId,
+                        target.PatientId,
                         timeProvider.GetLocalNow().DateTime,
                         cancellationToken
                     );
 
-                membership.Revoke(
+                target.Revoke(
+                    request.RequesterUserId,
                     patientHasOwnSelfMembership,
                     hasUpcomingAppointmentRequiringGuardianForMinor,
                     timeProvider.GetUtcNow()

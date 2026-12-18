@@ -51,18 +51,146 @@ public class RevokeFamilyMemberCommandHandlerTests
         // Arrange
         var ownerUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
-        var startedAt = _fakeTime.GetUtcNow().UtcDateTime;
+        var startedAt = _fakeTime.GetUtcNow();
         var membership = CreateFamilyMembership(patientId, ownerUserId, startedAt);
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
         var revokeTime = _fakeTime.GetUtcNow();
 
-        var command = new RevokeFamilyMemberCommand(ownerUserId, patientId);
+        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
-                x.GetActiveMembershipAsync(ownerUserId, patientId, It.IsAny<CancellationToken>())
+                x.HasActiveSelfMembershipByPatientIdAsync(
+                    membership.PatientId,
+                    It.IsAny<CancellationToken>()
+                )
             )
+            .ReturnsAsync(true);
+
+        _appointmentRepositoryMock
+            .Setup(x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    membership.PatientId,
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        // Act
+        await _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        membership.Status.Should().Be(FamilyMembershipStatus.Revoked);
+        membership.EndedAt.Should().Be(revokeTime);
+
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    membership.PatientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasActiveSelfMembershipByPatientIdAsync(
+                    membership.PatientId,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _appointmentRepositoryMock.Verify(
+            x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    membership.PatientId,
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
+    {
+        // Arrange
+        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), Guid.CreateVersion7());
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((FamilyMembership?)null);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        var exceptionAssertion = await act.Should()
+            .ThrowAsync<EntityNotFoundException>()
+            .WithMessage(DomainErrors.General.NotFound);
+        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
+
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasActiveSelfMembershipByPatientIdAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _appointmentRepositoryMock.Verify(
+            x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowDomainValidationException_WhenRequesterIsNotMembershipOwner()
+    {
+        // Arrange
+        var patientId = Guid.CreateVersion7();
+        var membership = CreateFamilyMembership(
+            patientId,
+            Guid.CreateVersion7(),
+            _fakeTime.GetUtcNow()
+        );
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
 
         _familyMembershipRepositoryMock
@@ -82,48 +210,64 @@ public class RevokeFamilyMemberCommandHandlerTests
             .ReturnsAsync(false);
 
         // Act
-        await _sut.Handle(command, TestContext.Current.CancellationToken);
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
+        await act.Should()
+            .ThrowAsync<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.UnauthorizedRemoval);
+
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    command.PatientId,
+                    It.IsAny<Guid>(),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
         );
-        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-
-        membership.Status.Should().Be(FamilyMembershipStatus.Revoked);
-        membership.EndedAt.Should().Be(revokeTime);
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
+    public async Task Handle_ShouldThrowDomainValidationException_WhenPatientHasNoOwnSelfMembership()
     {
         // Arrange
-        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), Guid.CreateVersion7());
+        var ownerUserId = Guid.CreateVersion7();
+        var patientId = Guid.CreateVersion7();
+        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
-                x.GetActiveMembershipAsync(
-                    command.OwnerUserId,
-                    command.PatientId,
+                x.HasActiveSelfMembershipByPatientIdAsync(patientId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(false);
+
+        _appointmentRepositoryMock
+            .Setup(x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    patientId,
+                    It.IsAny<DateTime>(),
                     It.IsAny<CancellationToken>()
                 )
             )
-            .ReturnsAsync((FamilyMembership?)null);
+            .ReturnsAsync(false);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
+        await act.Should()
+            .ThrowAsync<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.CannotRemoveWithoutOwnSelf);
 
         _unitOfWorkMock.Verify(
             x =>
@@ -143,17 +287,14 @@ public class RevokeFamilyMemberCommandHandlerTests
         // Arrange
         var ownerUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
-        var startedAt = _fakeTime.GetUtcNow().UtcDateTime;
-        var membership = CreateFamilyMembership(patientId, ownerUserId, startedAt);
+        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
-        var command = new RevokeFamilyMemberCommand(ownerUserId, patientId);
+        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
 
         _familyMembershipRepositoryMock
-            .Setup(x =>
-                x.GetActiveMembershipAsync(ownerUserId, patientId, It.IsAny<CancellationToken>())
-            )
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
 
         _familyMembershipRepositoryMock
@@ -195,7 +336,7 @@ public class RevokeFamilyMemberCommandHandlerTests
     private static FamilyMembership CreateFamilyMembership(
         Guid patientId,
         Guid ownerUserId,
-        DateTime startedAt
+        DateTimeOffset startedAt
     ) =>
         FamilyMembership.CreateAdultFamilyMember(
             patientId,

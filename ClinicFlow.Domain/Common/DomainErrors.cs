@@ -216,6 +216,7 @@ public static class DomainErrors
         public const string CannotRemoveSelf = "CANNOT_REMOVE_SELF_MEMBERSHIP";
         public const string CannotLeaveSelf = "CANNOT_LEAVE_SELF_MEMBERSHIP";
         public const string CannotRemoveWithoutOwnSelf = "PATIENT_HAS_NO_OWN_SELF_MEMBERSHIP";
+        public const string UnauthorizedRemoval = "FAMILY_MEMBERSHIP_UNAUTHORIZED_REMOVAL";
         public const string CanOnlyCloseSelfMembership = "CAN_ONLY_CLOSE_SELF_MEMBERSHIP";
         public const string CannotRemoveWithUpcomingAppointments =
             "CANNOT_REMOVE_WITH_UPCOMING_APPOINTMENTS";

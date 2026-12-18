@@ -433,12 +433,17 @@ public class FamilyMembership : BaseEntity
     }
 
     public void Revoke(
+        Guid requesterUserId,
         bool patientHasOwnSelfMembership,
         bool hasUpcomingAppointmentRequiringGuardianForMinor,
         DateTimeOffset referenceTime
     )
     {
+        Guard.NotEmpty(requesterUserId);
         Guard.NotDefault(referenceTime);
+
+        if (UserId != requesterUserId)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.UnauthorizedRemoval);
 
         if (Role is PatientRelationship.Self)
             throw new DomainValidationException(DomainErrors.FamilyMembership.CannotRemoveSelf);

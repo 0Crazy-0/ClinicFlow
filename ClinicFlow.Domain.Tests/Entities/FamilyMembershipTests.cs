@@ -1409,6 +1409,7 @@ public class FamilyMembershipTests
 
         // Act
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: revokeTime
@@ -1428,6 +1429,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: default
@@ -1455,6 +1457,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: revokeTime
@@ -1482,6 +1485,7 @@ public class FamilyMembershipTests
 
         var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: actionTime
@@ -1490,6 +1494,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: actionTime
@@ -1521,6 +1526,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: actionTime
@@ -1551,6 +1557,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: true,
                 referenceTime: revokeTime
@@ -1581,6 +1588,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: false,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: revokeTime
@@ -1609,6 +1617,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: startedAt.AddSeconds(-1)
@@ -1637,6 +1646,7 @@ public class FamilyMembershipTests
         // Act
         var act = () =>
             membership.Revoke(
+                requesterUserId: membership.UserId,
                 patientHasOwnSelfMembership: true,
                 hasUpcomingAppointmentRequiringGuardianForMinor: false,
                 referenceTime: startedAt
@@ -1777,6 +1787,7 @@ public class FamilyMembershipTests
 
         var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: actionTime
@@ -2385,6 +2396,7 @@ public class FamilyMembershipTests
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
         membership.Revoke(
+            requesterUserId: membership.UserId,
             patientHasOwnSelfMembership: true,
             hasUpcomingAppointmentRequiringGuardianForMinor: false,
             referenceTime: _fakeTime.GetUtcNow().UtcDateTime

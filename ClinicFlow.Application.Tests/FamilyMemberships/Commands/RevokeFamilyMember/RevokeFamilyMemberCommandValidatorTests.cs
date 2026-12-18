@@ -22,7 +22,7 @@ public class RevokeFamilyMemberCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenOwnerUserIdIsEmpty()
+    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
     {
         // Arrange
         var command = new RevokeFamilyMemberCommand(Guid.Empty, Guid.CreateVersion7());
@@ -32,12 +32,12 @@ public class RevokeFamilyMemberCommandValidatorTests
 
         // Assert
         result
-            .ShouldHaveValidationErrorFor(x => x.OwnerUserId)
+            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
             .WithErrorMessage(DomainErrors.Validation.InvalidValue);
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenPatientIdIsEmpty()
+    public void Validate_ShouldHaveError_WhenMembershipIdIsEmpty()
     {
         // Arrange
         var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), Guid.Empty);
@@ -47,7 +47,7 @@ public class RevokeFamilyMemberCommandValidatorTests
 
         // Assert
         result
-            .ShouldHaveValidationErrorFor(x => x.PatientId)
+            .ShouldHaveValidationErrorFor(x => x.MembershipId)
             .WithErrorMessage(DomainErrors.Validation.InvalidValue);
     }
 }
