@@ -118,6 +118,7 @@ public sealed class RegisterMinorPatientByReceptionCommandHandler(
                         ActiveFamilyMemberCount = activeFamilyMemberCount,
                         ReceptionistUserId = request.ReceptionistUserId,
                         ReferenceTime = referenceTime,
+                        ClinicTimeZone = timeProvider.LocalTimeZone,
                     }
                 );
 

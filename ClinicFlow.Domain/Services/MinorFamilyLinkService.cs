@@ -39,11 +39,15 @@ public static class MinorFamilyLinkService
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.GuardianPatient);
         ArgumentNullException.ThrowIfNull(context.GuardianSelfMembership);
+        ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
 
         if (context.ReceptionistUserId == Guid.Empty)
             throw new DomainValidationException(DomainErrors.Validation.InvalidValue);
 
-        var referenceDate = DateOnly.FromDateTime(context.ReferenceTime.DateTime);
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
         var minorAge = minorPatient.GetAge(referenceDate);
 
         if (minorAge >= DomainRules.AdultAge)
@@ -62,13 +66,15 @@ public static class MinorFamilyLinkService
                 DomainErrors.FamilyMembership.MaxActiveFamilyMembersExceeded
             );
 
+        var utcReferenceTime = context.ReferenceTime.ToUniversalTime();
+
         var membership = FamilyMembership.CreateMinorFamilyMember(
             minorPatient.Id,
             context.GuardianSelfMembership.UserId,
             args.Relationship,
             args.LegalAuthority,
             minorAge,
-            context.ReferenceTime
+            utcReferenceTime
         );
 
         membership.AddDomainEvent(
@@ -77,7 +83,7 @@ public static class MinorFamilyLinkService
                 minorPatient.Id,
                 context.GuardianSelfMembership.UserId,
                 args.Relationship,
-                context.ReferenceTime
+                utcReferenceTime
             )
         );
 

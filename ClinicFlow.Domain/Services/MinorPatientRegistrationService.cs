@@ -29,6 +29,7 @@ public static class MinorPatientRegistrationService
         ArgumentNullException.ThrowIfNull(context.DuplicateCandidates);
         ArgumentNullException.ThrowIfNull(context.GuardianPatient);
         ArgumentNullException.ThrowIfNull(context.GuardianSelfMembership);
+        ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
 
         var fullName = PersonName.Create(args.FirstName, args.MiddleName, args.FirstSurname);
         var patientAge = DomainRules.ComputeAge(
@@ -76,6 +77,7 @@ public static class MinorPatientRegistrationService
                 ActiveFamilyMemberCount = context.ActiveFamilyMemberCount,
                 ReceptionistUserId = context.ReceptionistUserId,
                 ReferenceTime = context.ReferenceTime,
+                ClinicTimeZone = context.ClinicTimeZone,
             }
         );
 
