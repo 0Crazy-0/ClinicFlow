@@ -19,6 +19,199 @@ public class RescheduleByGuardianTests
     private readonly FakeTimeProvider _fakeTime = new();
 
     [Fact]
+    public void RescheduleByGuardian_ShouldUpdateGuardianNotes_WhenValid()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            authorId
+        );
+
+        appointment.ClearDomainEvents();
+        appointment.UpdateGuardianNotes("original", authorId);
+
+        var args = new GuardianReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewGuardianNotes = "new notes",
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(authorId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByGuardian(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.GuardianNotes.Should().Be(args.NewGuardianNotes);
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+        appointment.PatientNotes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RescheduleByGuardian_ShouldUpdateGuardianNotes_WhenNoExistingAuthor()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            authorId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new GuardianReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewGuardianNotes = "first notes",
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(authorId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByGuardian(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.GuardianNotes.Should().Be(args.NewGuardianNotes);
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+    }
+
+    [Fact]
+    public void RescheduleByGuardian_ShouldPreserveGuardianNotes_WhenNonAuthorOmitsNotes()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var otherGuardianId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            authorId
+        );
+
+        appointment.ClearDomainEvents();
+        appointment.UpdateGuardianNotes("original", authorId);
+
+        var args = new GuardianReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewGuardianNotes = null,
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(otherGuardianId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByGuardian(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.GuardianNotes.Should().Be("original");
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+    }
+
+    [Fact]
+    public void RescheduleByGuardian_ShouldPreserveGuardianNotes_WhenNewGuardianNotesIsNull()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            authorId
+        );
+
+        appointment.ClearDomainEvents();
+        appointment.UpdateGuardianNotes("original", authorId);
+
+        var args = new GuardianReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewGuardianNotes = null,
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(authorId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByGuardian(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.GuardianNotes.Should().Be("original");
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+        appointment.PatientNotes.Should().BeEmpty();
+    }
+
+    [Fact]
     public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -43,44 +236,6 @@ public class RescheduleByGuardianTests
                 CreateAppointment(Guid.CreateVersion7()),
                 null!,
                 CreateValidContext(),
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenTargetPatientIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                CreateAppointment(Guid.CreateVersion7()),
-                CreateValidArgs(),
-                CreateValidContext() with
-                {
-                    TargetPatient = null!,
-                },
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenInitiatorMembershipIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                CreateAppointment(Guid.CreateVersion7()),
-                CreateValidArgs(),
-                CreateValidContext() with
-                {
-                    InitiatorMembership = null!,
-                },
                 SchedulingClearance.Granted()
             );
 
@@ -124,6 +279,25 @@ public class RescheduleByGuardianTests
     }
 
     [Fact]
+    public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenTargetPatientIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    TargetPatient = null!,
+                },
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenAppointmentTypeIsNull()
     {
         // Arrange & Act
@@ -153,6 +327,25 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
+                },
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void RescheduleByGuardian_ShouldThrowArgumentNullException_WhenInitiatorMembershipIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    InitiatorMembership = null!,
                 },
                 SchedulingClearance.Granted()
             );
@@ -633,199 +826,6 @@ public class RescheduleByGuardianTests
         act.Should()
             .Throw<DoctorNotAvailableException>()
             .WithMessage(DomainErrors.Schedule.DoctorNotAvailable);
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldUpdateGuardianNotes_WhenValid()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            authorId
-        );
-
-        appointment.ClearDomainEvents();
-        appointment.UpdateGuardianNotes("original", authorId);
-
-        var args = new GuardianReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewGuardianNotes = "new notes",
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateParentMembership(authorId),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.GuardianNotes.Should().Be(args.NewGuardianNotes);
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-        appointment.PatientNotes.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldUpdateGuardianNotes_WhenNoExistingAuthor()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            authorId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new GuardianReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewGuardianNotes = "first notes",
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateParentMembership(authorId),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.GuardianNotes.Should().Be(args.NewGuardianNotes);
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldPreserveGuardianNotes_WhenNonAuthorOmitsNotes()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var otherGuardianId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            authorId
-        );
-
-        appointment.ClearDomainEvents();
-        appointment.UpdateGuardianNotes("original", authorId);
-
-        var args = new GuardianReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewGuardianNotes = null,
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateParentMembership(otherGuardianId),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.GuardianNotes.Should().Be("original");
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldPreserveGuardianNotes_WhenNewGuardianNotesIsNull()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            authorId
-        );
-
-        appointment.ClearDomainEvents();
-        appointment.UpdateGuardianNotes("original", authorId);
-
-        var args = new GuardianReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewGuardianNotes = null,
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateParentMembership(authorId),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.GuardianNotes.Should().Be("original");
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-        appointment.PatientNotes.Should().BeEmpty();
     }
 
     private FamilyMembership CreateParentMembership(Guid userId) =>

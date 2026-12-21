@@ -20,6 +20,323 @@ public class RescheduleByPatientTests
     private readonly FakeTimeProvider _fakeTime = new();
 
     [Fact]
+    public void RescheduleByPatient_ShouldSucceed_WhenAllConditionsMet()
+    {
+        // Arrange
+        var target = CreateSelfPatient();
+        var appointment = CreateAppointment(target.Id);
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldUpdatePatientNotes_WhenNewPatientNotesIsNotNull()
+    {
+        // Arrange
+        var target = CreateSelfPatient();
+        var appointment = CreateAppointment(target.Id);
+
+        appointment.UpdatePatientNotes("Original notes");
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewPatientNotes = "Rescheduled notes",
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.PatientNotes.Should().Be(args.NewPatientNotes);
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldNotUpdatePatientNotes_WhenNewPatientNotesIsNull()
+    {
+        // Arrange
+        var target = CreateSelfPatient();
+        var appointment = CreateAppointment(target.Id);
+
+        appointment.UpdatePatientNotes("Original notes");
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+            NewPatientNotes = null,
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.PatientNotes.Should().Be("Original notes");
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldSucceed_WhenAdultReschedulesGuardianCreatedAppointment()
+    {
+        // Arrange
+        var target = CreateSelfPatient(); // dateOfBirth is 30 years ago
+        var guardianId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            guardianId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+            CreatorLegalAuthority = LegalAuthorityType.Parent,
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldSucceed_WhenExactlyAdultReschedulesGuardianCreatedAppointment()
+    {
+        // Arrange
+        var newDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3));
+        var target = Patient.CreateProfile(
+            PersonName.Create("Test", null, "Test"),
+            newDate.AddYears(-FamilyMembership.MinimumAdultAge),
+            BiologicalSex.Male,
+            Address.Create(
+                "123 Main Street",
+                AddressState.California,
+                "90210",
+                Country.UnitedStates
+            ),
+            _fakeTime.GetUtcNow().UtcDateTime
+        );
+
+        target.UpdateMedicalProfile(BloodType.Create("A+"), "", "");
+        target.UpdateEmergencyContact(EmergencyContact.Create("Name", null, "Name", "1234567890"));
+
+        var guardianId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            guardianId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = newDate,
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+            CreatorLegalAuthority = LegalAuthorityType.Parent,
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldSucceed_WhenGuardianAuthorityExtinguished()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var guardianId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            guardianId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+            CreatorLegalAuthority = LegalAuthorityType.None,
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldSucceed_WhenReschedulingOwnAppointment()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var minorId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            minorId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = FamilyMembership.CreateSelf(
+                target.Id,
+                minorId,
+                _fakeTime.GetUtcNow().UtcDateTime
+            ),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+            CreatorLegalAuthority = LegalAuthorityType.Parent,
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByPatient(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
     public void RescheduleByPatient_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -44,25 +361,6 @@ public class RescheduleByPatientTests
                 CreateAppointment(),
                 null!,
                 CreateValidContext(),
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldThrowArgumentNullException_WhenTargetPatientIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                CreateAppointment(),
-                CreateValidArgs(),
-                CreateValidContext() with
-                {
-                    TargetPatient = null!,
-                },
                 SchedulingClearance.Granted()
             );
 
@@ -98,6 +396,25 @@ public class RescheduleByPatientTests
                 CreateAppointment(),
                 CreateValidArgs(),
                 null!,
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void RescheduleByPatient_ShouldThrowArgumentNullException_WhenTargetPatientIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByPatient(
+                CreateAppointment(),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    TargetPatient = null!,
+                },
                 SchedulingClearance.Granted()
             );
 
@@ -340,6 +657,54 @@ public class RescheduleByPatientTests
     }
 
     [Fact]
+    public void RescheduleByPatient_ShouldThrowUnauthorized_WhenMinorReschedulesGuardianCreatedAppointment()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var guardianId = Guid.CreateVersion7();
+        var appointment = Appointment.Schedule(
+            target.Id,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            guardianId
+        );
+
+        appointment.ClearDomainEvents();
+
+        var args = new PatientReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(),
+        };
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateSelfMembership(),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+            CreatorLegalAuthority = LegalAuthorityType.Parent,
+        };
+
+        // Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByPatient(
+                appointment,
+                args,
+                context,
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should()
+            .Throw<PatientAccessUnauthorizedException>()
+            .WithMessage(DomainErrors.Patient.UnauthorizedAccess);
+    }
+
+    [Fact]
     public void RescheduleByPatient_ShouldThrowPatientBlockedException_WhenHasPenalties()
     {
         // Arrange
@@ -418,371 +783,6 @@ public class RescheduleByPatientTests
         act.Should()
             .Throw<DoctorNotAvailableException>()
             .WithMessage(DomainErrors.Schedule.DoctorNotAvailable);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldSucceed_WhenAllConditionsMet()
-    {
-        // Arrange
-        var target = CreateSelfPatient();
-        var appointment = CreateAppointment(target.Id);
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldUpdatePatientNotes_WhenNewPatientNotesIsNotNull()
-    {
-        // Arrange
-        var target = CreateSelfPatient();
-        var appointment = CreateAppointment(target.Id);
-
-        appointment.UpdatePatientNotes("Original notes");
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewPatientNotes = "Rescheduled notes",
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.PatientNotes.Should().Be(args.NewPatientNotes);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldNotUpdatePatientNotes_WhenNewPatientNotesIsNull()
-    {
-        // Arrange
-        var target = CreateSelfPatient();
-        var appointment = CreateAppointment(target.Id);
-
-        appointment.UpdatePatientNotes("Original notes");
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-            NewPatientNotes = null,
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.PatientNotes.Should().Be("Original notes");
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldThrowUnauthorized_WhenMinorReschedulesGuardianCreatedAppointment()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var guardianId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            guardianId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-            CreatorLegalAuthority = LegalAuthorityType.Parent,
-        };
-
-        // Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should()
-            .Throw<PatientAccessUnauthorizedException>()
-            .WithMessage(DomainErrors.Patient.UnauthorizedAccess);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldSucceed_WhenAdultReschedulesGuardianCreatedAppointment()
-    {
-        // Arrange
-        var target = CreateSelfPatient(); // dateOfBirth is 30 years ago
-        var guardianId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            guardianId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-            CreatorLegalAuthority = LegalAuthorityType.Parent,
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldSucceed_WhenExactlyAdultReschedulesGuardianCreatedAppointment()
-    {
-        // Arrange
-        var newDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3));
-        var target = Patient.CreateProfile(
-            PersonName.Create("Test", null, "Test"),
-            newDate.AddYears(-FamilyMembership.MinimumAdultAge),
-            BiologicalSex.Male,
-            Address.Create(
-                "123 Main Street",
-                AddressState.California,
-                "90210",
-                Country.UnitedStates
-            ),
-            _fakeTime.GetUtcNow().UtcDateTime
-        );
-
-        target.UpdateMedicalProfile(BloodType.Create("A+"), "", "");
-        target.UpdateEmergencyContact(EmergencyContact.Create("Name", null, "Name", "1234567890"));
-
-        var guardianId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            guardianId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = newDate,
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-            CreatorLegalAuthority = LegalAuthorityType.Parent,
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldSucceed_WhenGuardianAuthorityExtinguished()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var guardianId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            guardianId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = CreateSelfMembership(),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-            CreatorLegalAuthority = LegalAuthorityType.None,
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldSucceed_WhenReschedulingOwnAppointment()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var minorId = Guid.CreateVersion7();
-        var appointment = Appointment.Schedule(
-            target.Id,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
-            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
-            minorId
-        );
-
-        appointment.ClearDomainEvents();
-
-        var args = new PatientReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(),
-        };
-
-        var context = new PatientReschedulingContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
-            InitiatorMembership = FamilyMembership.CreateSelf(
-                target.Id,
-                minorId,
-                _fakeTime.GetUtcNow().UtcDateTime
-            ),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-            CreatorLegalAuthority = LegalAuthorityType.Parent,
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
     }
 
     private Patient CreateMinorPatient()

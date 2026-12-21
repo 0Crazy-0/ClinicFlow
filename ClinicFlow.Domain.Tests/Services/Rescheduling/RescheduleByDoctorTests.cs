@@ -20,6 +20,45 @@ public class RescheduleByDoctorTests
     private readonly FakeTimeProvider _fakeTime = new();
 
     [Fact]
+    public void RescheduleByDoctor_ShouldSucceed_WhenValid()
+    {
+        // Arrange
+        var doctorId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(doctorId);
+        var doctor = CreateDoctor(doctorId);
+
+        var args = new DoctorReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = CreateTimeRange(10, 11),
+        };
+
+        var context = new DoctorReschedulingContext
+        {
+            InitiatorDoctor = doctor,
+            DoctorSchedule = Schedule.Create(
+                doctorId,
+                args.NewDate.DayOfWeek,
+                CreateTimeRange(9, 17)
+            ),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByDoctor(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
     public void RescheduleByDoctor_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -49,6 +88,25 @@ public class RescheduleByDoctorTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void RescheduleByDoctor_ShouldThrowArgumentNullException_WhenNewTimeRangeIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByDoctor(
+                CreateAppointment(),
+                CreateValidArgs() with
+                {
+                    NewTimeSlot = null!,
+                },
+                CreateValidContext(),
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("args.NewTimeSlot");
     }
 
     [Fact]
@@ -87,22 +145,22 @@ public class RescheduleByDoctorTests
     }
 
     [Fact]
-    public void RescheduleByDoctor_ShouldThrowArgumentNullException_WhenNewTimeRangeIsNull()
+    public void RescheduleByDoctor_ShouldThrowArgumentNullException_WhenDoctorScheduleIsNull()
     {
         // Arrange & Act
         var act = () =>
             AppointmentReschedulingService.RescheduleByDoctor(
                 CreateAppointment(),
-                CreateValidArgs() with
+                CreateValidArgs(),
+                CreateValidContext() with
                 {
-                    NewTimeSlot = null!,
+                    DoctorSchedule = null!,
                 },
-                CreateValidContext(),
                 SchedulingClearance.Granted()
             );
 
         // Assert
-        act.Should().Throw<ArgumentNullException>().WithParameterName("args.NewTimeSlot");
+        act.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -122,25 +180,6 @@ public class RescheduleByDoctorTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
-    }
-
-    [Fact]
-    public void RescheduleByDoctor_ShouldThrowArgumentNullException_WhenDoctorScheduleIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByDoctor(
-                CreateAppointment(),
-                CreateValidArgs(),
-                CreateValidContext() with
-                {
-                    DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -274,45 +313,6 @@ public class RescheduleByDoctorTests
         act.Should()
             .Throw<DoctorNotAvailableException>()
             .WithMessage(DomainErrors.Schedule.DoctorNotAvailable);
-    }
-
-    [Fact]
-    public void RescheduleByDoctor_ShouldSucceed_WhenValid()
-    {
-        // Arrange
-        var doctorId = Guid.CreateVersion7();
-        var appointment = CreateAppointment(doctorId);
-        var doctor = CreateDoctor(doctorId);
-
-        var args = new DoctorReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = CreateTimeRange(10, 11),
-        };
-
-        var context = new DoctorReschedulingContext
-        {
-            InitiatorDoctor = doctor,
-            DoctorSchedule = Schedule.Create(
-                doctorId,
-                args.NewDate.DayOfWeek,
-                CreateTimeRange(9, 17)
-            ),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByDoctor(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
     }
 
     private DoctorReschedulingArgs CreateValidArgs() =>
