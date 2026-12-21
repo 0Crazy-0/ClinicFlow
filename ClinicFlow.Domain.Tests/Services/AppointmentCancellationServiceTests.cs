@@ -59,6 +59,46 @@ public class AppointmentCancellationServiceTests
     }
 
     [Fact]
+    public void CancelByPatient_ShouldSucceed_WhenFamilyMemberScheduledProtectedAppointment()
+    {
+        // Arrange
+        var initiatorUserId = Guid.CreateVersion7();
+        var patientId = Guid.CreateVersion7();
+        var patient = CreatePatient(patientId, 12);
+        var appointment = CreateAppointment(patientId, initiatorUserId);
+
+        var context = new AppointmentCancellationContext
+        {
+            TargetPatient = patient,
+            AppointmentType = CreateAppointmentType(
+                AppointmentPurpose.Checkup,
+                ProtectedCategory.MentalHealthCounseling
+            ),
+            CancelledAt = _fakeTime.GetUtcNow(),
+            Specialty = CreateSpecialty(),
+            InitiatorMembership = FamilyMembership.CreateMinorFamilyMember(
+                patientId,
+                initiatorUserId,
+                PatientRelationship.Parent,
+                LegalAuthorityType.Parent,
+                12,
+                _fakeTime.GetUtcNow().UtcDateTime
+            ),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
+        };
+
+        var args = new PatientCancellationArgs { Reason = "Patient reason" };
+
+        // Act
+        AppointmentCancellationService.CancelByPatient(appointment, args, context);
+
+        // Assert
+        appointment.Status.Should().Be(AppointmentStatus.Cancelled);
+        appointment.CancelledByUserId.Should().Be(initiatorUserId);
+        appointment.DomainEvents.OfType<AppointmentCancelledEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
     public void CancelByPatient_ShouldSucceed_WhenParentCancelsMinorEmergency()
     {
         // Arrange
@@ -343,6 +383,46 @@ public class AppointmentCancellationServiceTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.Appointment.DataMismatch);
+    }
+
+    [Fact]
+    public void CancelByPatient_ShouldThrowUnauthorized_WhenFamilyMemberLacksAccessToProtectedCategory()
+    {
+        // Arrange
+        var initiatorUserId = Guid.CreateVersion7();
+        var patientId = Guid.CreateVersion7();
+        var patient = CreatePatient(patientId, 12);
+        var appointment = CreateAppointment(patientId);
+
+        var context = new AppointmentCancellationContext
+        {
+            TargetPatient = patient,
+            AppointmentType = CreateAppointmentType(
+                AppointmentPurpose.Checkup,
+                ProtectedCategory.MentalHealthCounseling
+            ),
+            CancelledAt = _fakeTime.GetUtcNow(),
+            Specialty = CreateSpecialty(),
+            InitiatorMembership = FamilyMembership.CreateMinorFamilyMember(
+                patientId,
+                initiatorUserId,
+                PatientRelationship.Parent,
+                LegalAuthorityType.Parent,
+                12,
+                _fakeTime.GetUtcNow().UtcDateTime
+            ),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
+        };
+
+        var args = new PatientCancellationArgs { Reason = "Patient reason" };
+
+        // Act
+        var act = () => AppointmentCancellationService.CancelByPatient(appointment, args, context);
+
+        // Assert
+        act.Should()
+            .Throw<AppointmentCancellationUnauthorizedException>()
+            .WithMessage(DomainErrors.Appointment.UnauthorizedCancellation);
     }
 
     [Fact]
@@ -781,7 +861,8 @@ public class AppointmentCancellationServiceTests
     }
 
     private static AppointmentTypeDefinition CreateAppointmentType(
-        AppointmentPurpose purpose = AppointmentPurpose.Checkup
+        AppointmentPurpose purpose = AppointmentPurpose.Checkup,
+        ProtectedCategory? protectedCareCategory = null
     ) =>
         AppointmentTypeDefinition.Create(
             AppointmentCategory.Other,
@@ -789,7 +870,8 @@ public class AppointmentCancellationServiceTests
             "Checkup",
             "Description",
             EncounterDuration.FromMinutes(30),
-            null
+            null,
+            protectedCareCategory
         );
 
     private static Doctor CreateDoctor() =>
@@ -826,6 +908,19 @@ public class AppointmentCancellationServiceTests
                 TimeOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)).AddMinutes(30)
             ),
             Guid.CreateVersion7()
+        );
+
+    private Appointment CreateAppointment(Guid patientId, Guid scheduledByUserId) =>
+        Appointment.Schedule(
+            patientId,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(
+                TimeOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+                TimeOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)).AddMinutes(30)
+            ),
+            scheduledByUserId
         );
 
     private Patient CreatePatient(Guid id, int age)
