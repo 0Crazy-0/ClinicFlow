@@ -132,6 +132,24 @@ public class AppointmentGuardianNotesServiceTests
     }
 
     [Fact]
+    public void UpdateByGuardian_ShouldThrowArgumentNullException_WhenAppointmentTypeIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentGuardianNotesService.UpdateByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    AppointmentType = null!,
+                }
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void UpdateByGuardian_ShouldThrowArgumentNullException_WhenInitiatorMembershipIsNull()
     {
         // Arrange & Act
@@ -197,6 +215,30 @@ public class AppointmentGuardianNotesServiceTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.Appointment.DataMismatch);
+    }
+
+    [Fact]
+    public void UpdateByGuardian_ShouldThrowUnauthorized_WhenProtectedAppointmentNotScheduledByInitiator()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var appointment = CreateAppointment(target.Id);
+        var args = new UpdateGuardianNotesArgs { Notes = "Note" };
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateProtectedAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
+        };
+
+        // Act
+        var act = () =>
+            AppointmentGuardianNotesService.UpdateByGuardian(appointment, args, context);
+
+        // Assert
+        act.Should()
+            .Throw<PatientAccessUnauthorizedException>()
+            .WithMessage(DomainErrors.Patient.UnauthorizedAccess);
     }
 
     [Fact]
@@ -474,6 +516,23 @@ public class AppointmentGuardianNotesServiceTests
     }
 
     [Fact]
+    public void ClearByGuardian_ShouldThrowArgumentNullException_WhenAppointmentTypeIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentGuardianNotesService.ClearByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidContext() with
+                {
+                    AppointmentType = null!,
+                }
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void ClearByGuardian_ShouldThrowArgumentNullException_WhenInitiatorMembershipIsNull()
     {
         // Arrange & Act
@@ -535,6 +594,28 @@ public class AppointmentGuardianNotesServiceTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.Appointment.DataMismatch);
+    }
+
+    [Fact]
+    public void ClearByGuardian_ShouldThrowUnauthorized_WhenProtectedAppointmentNotScheduledByInitiator()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var appointment = CreateAppointment(target.Id);
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateProtectedAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
+        };
+
+        // Act
+        var act = () => AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
+
+        // Assert
+        act.Should()
+            .Throw<PatientAccessUnauthorizedException>()
+            .WithMessage(DomainErrors.Patient.UnauthorizedAccess);
     }
 
     [Fact]
@@ -772,6 +853,16 @@ public class AppointmentGuardianNotesServiceTests
             "Checkup",
             "Desc",
             EncounterDuration.FromMinutes(30)
+        );
+
+    private static AppointmentTypeDefinition CreateProtectedAppointmentType() =>
+        AppointmentTypeDefinition.Create(
+            AppointmentCategory.Other,
+            AppointmentPurpose.Checkup,
+            "Checkup",
+            "Desc",
+            EncounterDuration.FromMinutes(30),
+            protectedCareCategory: ProtectedCategory.PregnancyPrevention
         );
 
     private UpdateGuardianNotesContext CreateValidContext()
