@@ -203,6 +203,21 @@ public class AppointmentCancellationServiceTests
     }
 
     [Fact]
+    public void CancelByPatient_ShouldThrowArgumentNullException_WhenArgsIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentCancellationService.CancelByPatient(
+                CreateAppointment(),
+                null!,
+                CreateValidContext()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void CancelByPatient_ShouldThrowArgumentNullException_WhenContextIsNull()
     {
         // Arrange & Act
@@ -301,21 +316,6 @@ public class AppointmentCancellationServiceTests
                 {
                     ClinicTimeZone = null!,
                 }
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public void CancelByPatient_ShouldThrowArgumentNullException_WhenArgsIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentCancellationService.CancelByPatient(
-                CreateAppointment(),
-                null!,
-                CreateValidContext()
             );
 
         // Assert

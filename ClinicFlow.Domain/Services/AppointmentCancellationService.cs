@@ -21,13 +21,13 @@ public static class AppointmentCancellationService
     )
     {
         ArgumentNullException.ThrowIfNull(appointment);
+        ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.TargetPatient);
         ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.Specialty);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-        ArgumentNullException.ThrowIfNull(args);
 
         context.InitiatorMembership.EnsureAppointmentAccess(context.AppointmentType.Category);
 
