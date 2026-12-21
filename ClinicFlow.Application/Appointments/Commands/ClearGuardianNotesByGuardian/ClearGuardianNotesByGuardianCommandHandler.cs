@@ -26,7 +26,7 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var appointment = await appointmentRepository.GetByIdAsync(
+        var patientId = await appointmentRepository.GetPatientIdByIdAsync(
             request.AppointmentId,
             cancellationToken
         )
@@ -36,62 +36,82 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
                 request.AppointmentId
             );
 
-        var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.InitiatorUserId,
-            appointment.PatientId,
-            cancellationToken
-        ) ?? throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
-
-        var targetPatient = await patientRepository.GetByIdAsync(
-            appointment.PatientId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(Patient),
-                appointment.PatientId
-            );
-
-        var appointmentType = await appointmentTypeRepository.GetByIdAsync(
-            appointment.AppointmentTypeId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(AppointmentTypeDefinition),
-                appointment.AppointmentTypeId
-            );
-
-        var referenceTime = timeProvider.GetUtcNow();
-
-        var authorizedCategories =
-            await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
-                appointment.PatientId,
-                membership.Id,
-                referenceTime,
-                cancellationToken
-            );
-
-        var authorizedAppointmentIds =
-            await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
-                appointment.PatientId,
-                membership.Id,
-                referenceTime,
-                cancellationToken
-            );
-
-        AppointmentGuardianNotesService.ClearByGuardian(
-            appointment,
-            new UpdateGuardianNotesContext
+        await unitOfWork.ExecuteWithLockAsync(
+            patientId,
+            async cancellationToken =>
             {
-                TargetPatient = targetPatient,
-                AppointmentType = appointmentType,
-                InitiatorMembership = membership,
-                AuthorizedCategories = authorizedCategories,
-                AuthorizedAppointmentIds = authorizedAppointmentIds,
-            }
-        );
+                var appointment = await appointmentRepository.GetByIdAsync(
+                    request.AppointmentId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(Appointment),
+                        request.AppointmentId
+                    );
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+                var membership = await familyMembershipRepository.GetActiveMembershipAsync(
+                    request.InitiatorUserId,
+                    appointment.PatientId,
+                    cancellationToken
+                )
+                    ?? throw new PatientAccessUnauthorizedException(
+                        DomainErrors.Patient.UnauthorizedAccess
+                    );
+
+                var targetPatient = await patientRepository.GetByIdAsync(
+                    appointment.PatientId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(Patient),
+                        appointment.PatientId
+                    );
+
+                var appointmentType = await appointmentTypeRepository.GetByIdAsync(
+                    appointment.AppointmentTypeId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(AppointmentTypeDefinition),
+                        appointment.AppointmentTypeId
+                    );
+
+                var referenceTime = timeProvider.GetUtcNow();
+
+                var authorizedCategories =
+                    await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                        appointment.PatientId,
+                        membership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                var authorizedAppointmentIds =
+                    await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                        appointment.PatientId,
+                        membership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                AppointmentGuardianNotesService.ClearByGuardian(
+                    appointment,
+                    new UpdateGuardianNotesContext
+                    {
+                        TargetPatient = targetPatient,
+                        AppointmentType = appointmentType,
+                        InitiatorMembership = membership,
+                        AuthorizedCategories = authorizedCategories,
+                        AuthorizedAppointmentIds = authorizedAppointmentIds,
+                    }
+                );
+
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            },
+            cancellationToken
+        );
     }
 }

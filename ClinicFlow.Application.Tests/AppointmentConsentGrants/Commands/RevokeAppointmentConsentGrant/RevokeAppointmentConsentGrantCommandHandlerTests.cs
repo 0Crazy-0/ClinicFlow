@@ -21,6 +21,22 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
 
     public RevokeAppointmentConsentGrantCommandHandlerTests()
     {
+        _unitOfWorkMock
+            .Setup(x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    Guid _,
+                    Func<CancellationToken, Task> operation,
+                    CancellationToken cancellationToken
+                ) => operation(cancellationToken)
+            );
+
         _sut = new RevokeAppointmentConsentGrantCommandHandler(
             _fakeTime,
             _consentGrantRepositoryMock.Object,
@@ -42,6 +58,10 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
 
         _consentGrantRepositoryMock
+            .Setup(x => x.GetPatientIdByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(grant.PatientId);
+
+        _consentGrantRepositoryMock
             .Setup(x => x.GetByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(grant);
 
@@ -61,6 +81,15 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         // Assert
         grant.RevokedAt.Should().Be(revokeTime);
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    grant.PatientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -74,8 +103,10 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         );
 
         _consentGrantRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.ConsentGrantId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((AppointmentConsentGrant?)null);
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.ConsentGrantId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid?)null);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -96,6 +127,10 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         var grant = CreateGrant();
         _fakeTime.Advance(TimeSpan.FromDays(10));
         var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
+
+        _consentGrantRepositoryMock
+            .Setup(x => x.GetPatientIdByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(grant.PatientId);
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
@@ -120,6 +155,15 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
             .WithMessage(DomainErrors.AppointmentConsentGrant.UnauthorizedRevocation);
 
         grant.RevokedAt.Should().BeNull();
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    grant.PatientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 

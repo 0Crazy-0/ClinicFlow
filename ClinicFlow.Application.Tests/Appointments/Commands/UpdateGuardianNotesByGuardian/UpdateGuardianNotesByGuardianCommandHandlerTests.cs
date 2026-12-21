@@ -29,6 +29,22 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
 
     public UpdateGuardianNotesByGuardianCommandHandlerTests()
     {
+        _unitOfWorkMock
+            .Setup(x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    Guid _,
+                    Func<CancellationToken, Task> operation,
+                    CancellationToken cancellationToken
+                ) => operation(cancellationToken)
+            );
+
         _sut = new UpdateGuardianNotesByGuardianCommandHandler(
             _fakeTime,
             _appointmentRepositoryMock.Object,
@@ -71,6 +87,11 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
             EncounterDuration.FromMinutes(30)
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -149,6 +170,15 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
         appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
         appointment.PatientNotes.Should().BeEmpty();
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    patientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -163,8 +193,10 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
         );
 
         _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Appointment?)null);
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid?)null);
 
         // Act
         var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -199,6 +231,11 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
             Guid.CreateVersion7()
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -244,6 +281,11 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
             Guid.CreateVersion7()
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);

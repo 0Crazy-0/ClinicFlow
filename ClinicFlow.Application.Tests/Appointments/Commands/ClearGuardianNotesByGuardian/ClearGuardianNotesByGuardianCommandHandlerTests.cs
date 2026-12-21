@@ -29,6 +29,22 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
 
     public ClearGuardianNotesByGuardianCommandHandlerTests()
     {
+        _unitOfWorkMock
+            .Setup(x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    Guid _,
+                    Func<CancellationToken, Task> operation,
+                    CancellationToken cancellationToken
+                ) => operation(cancellationToken)
+            );
+
         _sut = new ClearGuardianNotesByGuardianCommandHandler(
             _fakeTime,
             _appointmentRepositoryMock.Object,
@@ -67,6 +83,11 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
             EncounterDuration.FromMinutes(30)
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -129,6 +150,15 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         appointment.GuardianNotes.Should().BeEmpty();
         appointment.GuardianNotesAuthorUserId.Should().BeNull();
 
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    appointment.PatientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -142,8 +172,10 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         );
 
         _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Appointment?)null);
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid?)null);
 
         // Act
         var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -188,6 +220,11 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
             Guid.CreateVersion7()
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -254,6 +291,11 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
             EncounterDuration.FromMinutes(30)
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -349,6 +391,11 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
             Guid.CreateVersion7()
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(appointment.PatientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
