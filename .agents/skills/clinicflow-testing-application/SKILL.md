@@ -7,6 +7,18 @@ description: Use this skill alongside clinicflow-testing-base when writing tests
 
 Specific rules and conventions for testing the Application layer in ClinicFlow.
 
+## Test Class Ordering
+
+Every test class follows the production code order:
+
+1. **Group by production member**: tests for the first handler/operation come first, then the next, in the same order the members appear in production code. Inside a single handler, follow the order of the steps in `Handle` (not-found guards, then business rules, then persistence).
+2. **Success before failure**: inside each group, all success tests come first, followed by all failure tests.
+3. **Production order inside each block**: order both the success tests and the failure tests by the order the production code reaches that path. Guard clauses and argument null checks come first, then business rules in the order they are evaluated.
+
+For a validator, put the valid cases first, then the error tests in the order the rules are declared.
+
+Do not interleave success and failure tests and do not order tests alphabetically. Existing test classes already follow this order; keep it when adding or editing tests. Example: the `WhenValidCommand` success tests come first, then the failure tests ordered by where the handler throws (`EntityNotFoundException`, then domain and business rule exceptions in evaluation order).
+
 ## Callback Pattern
 
 When a handler's return is not explicit (e.g., it returns the Id from the repository `AddAsync`), use Moq's `.Callback` to capture the entity:

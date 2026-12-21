@@ -7,6 +7,16 @@ description: Use this skill alongside clinicflow-testing-base when writing tests
 
 Specific rules and conventions for testing the Domain layer in ClinicFlow.
 
+## Test Class Ordering
+
+Every test class follows the production code order:
+
+1. **Group by production member**: tests for the first service method (or entity member) come first, then the next, in the same order the members appear in production code.
+2. **Success before failure**: inside each group, all success tests come first, followed by all failure tests.
+3. **Production order inside each block**: order both the success tests and the failure tests by the order the production code reaches that path. Guard clauses and argument null checks come first, then business rules in the order they are evaluated.
+
+Do not interleave success and failure tests and do not order tests alphabetically. Existing test classes already follow this order; keep it when adding or editing tests. This is the order applied in `AppointmentCancellationServiceTests`: the `CancelByPatient` tests come first, then `CancelByDoctor`, then `CancelByStaff` (production member order). Inside `CancelByPatient`, the success tests come before the failure tests, and the failure tests follow the guard order in production (`AppointmentIsNull`, `ContextIsNull`, `TargetPatientIsNull`, ..., `ArgsIsNull`, then the unauthorized and validation failures in the order they are thrown).
+
 ## Reflection for BaseEntity.Id
 
 When a test needs to control an entity's `Id` (which has `private set`), use the shared extension:
