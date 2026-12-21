@@ -8,6 +8,9 @@ namespace ClinicFlow.Domain.Entities;
 /// Records a minor patient's written authorization allowing a specific family member
 /// to see protected appointments, either of a whole protected care category or of
 /// a specific appointment.
+/// The grant is also required for that member to cancel, reschedule or edit guardian
+/// notes on a covered appointment they did not schedule. It does not replace the
+/// access level, guardian authority or authorship rules of each operation.
 /// </summary>
 /// <remarks>
 /// Only the minor patient may sign, through their active Self membership. The legal
