@@ -17,6 +17,58 @@ public class AppointmentGuardianNotesServiceTests
     private readonly FakeTimeProvider _fakeTime = new();
 
     [Fact]
+    public void UpdateByGuardian_ShouldUpdateGuardianNotes_WhenGuardianCreatesFirstNote()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(target.Id);
+
+        var args = new UpdateGuardianNotesArgs { Notes = "First note" };
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, authorId),
+        };
+
+        // Act
+        AppointmentGuardianNotesService.UpdateByGuardian(appointment, args, context);
+
+        // Assert
+        appointment.GuardianNotes.Should().Be(args.Notes);
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+        appointment.PatientNotes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void UpdateByGuardian_ShouldUpdateGuardianNotes_WhenAuthorGuardianUpdates()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(target.Id);
+
+        appointment.UpdateGuardianNotes("Original", authorId);
+
+        var args = new UpdateGuardianNotesArgs { Notes = "Updated note" };
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, authorId),
+        };
+
+        // Act
+        AppointmentGuardianNotesService.UpdateByGuardian(appointment, args, context);
+
+        // Assert
+        appointment.GuardianNotes.Should().Be(args.Notes);
+        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+        appointment.PatientNotes.Should().BeEmpty();
+    }
+
+    [Fact]
     public void UpdateByGuardian_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -145,58 +197,6 @@ public class AppointmentGuardianNotesServiceTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.Appointment.DataMismatch);
-    }
-
-    [Fact]
-    public void UpdateByGuardian_ShouldUpdateGuardianNotes_WhenAuthorGuardianUpdates()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = CreateAppointment(target.Id);
-
-        appointment.UpdateGuardianNotes("Original", authorId);
-
-        var args = new UpdateGuardianNotesArgs { Notes = "Updated note" };
-        var context = new UpdateGuardianNotesContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            InitiatorMembership = CreateParentMembership(target.Id, authorId),
-        };
-
-        // Act
-        AppointmentGuardianNotesService.UpdateByGuardian(appointment, args, context);
-
-        // Assert
-        appointment.GuardianNotes.Should().Be(args.Notes);
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-        appointment.PatientNotes.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void UpdateByGuardian_ShouldUpdateGuardianNotes_WhenGuardianCreatesFirstNote()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = CreateAppointment(target.Id);
-
-        var args = new UpdateGuardianNotesArgs { Notes = "First note" };
-        var context = new UpdateGuardianNotesContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            InitiatorMembership = CreateParentMembership(target.Id, authorId),
-        };
-
-        // Act
-        AppointmentGuardianNotesService.UpdateByGuardian(appointment, args, context);
-
-        // Assert
-        appointment.GuardianNotes.Should().Be(args.Notes);
-        appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
-        appointment.PatientNotes.Should().BeEmpty();
     }
 
     [Fact]
@@ -407,6 +407,31 @@ public class AppointmentGuardianNotesServiceTests
     }
 
     [Fact]
+    public void ClearByGuardian_ShouldClearNotesAndAuthor_WhenOriginalAuthorClears()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var authorId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(target.Id);
+
+        appointment.UpdateGuardianNotes("note", authorId);
+
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, authorId),
+        };
+
+        // Act
+        AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
+
+        // Assert
+        appointment.GuardianNotes.Should().BeEmpty();
+        appointment.GuardianNotesAuthorUserId.Should().BeNull();
+    }
+
+    [Fact]
     public void ClearByGuardian_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -510,56 +535,6 @@ public class AppointmentGuardianNotesServiceTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.Appointment.DataMismatch);
-    }
-
-    [Fact]
-    public void ClearByGuardian_ShouldThrowValidation_WhenNoteIsEmptyAndStatusIsNotAllowed()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var appointment = CreateAppointment(target.Id);
-
-        appointment.MarkAsRequiresReassignment();
-
-        var context = new UpdateGuardianNotesContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
-        };
-
-        // Act
-        var act = () => AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
-
-        // Assert
-        act.Should()
-            .Throw<DomainValidationException>()
-            .WithMessage(DomainErrors.Appointment.CannotClearNotes);
-    }
-
-    [Fact]
-    public void ClearByGuardian_ShouldClearNotesAndAuthor_WhenOriginalAuthorClears()
-    {
-        // Arrange
-        var target = CreateMinorPatient();
-        var authorId = Guid.CreateVersion7();
-        var appointment = CreateAppointment(target.Id);
-
-        appointment.UpdateGuardianNotes("note", authorId);
-
-        var context = new UpdateGuardianNotesContext
-        {
-            TargetPatient = target,
-            AppointmentType = CreateAppointmentType(),
-            InitiatorMembership = CreateParentMembership(target.Id, authorId),
-        };
-
-        // Act
-        AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
-
-        // Assert
-        appointment.GuardianNotes.Should().BeEmpty();
-        appointment.GuardianNotesAuthorUserId.Should().BeNull();
     }
 
     [Fact]
@@ -731,6 +706,31 @@ public class AppointmentGuardianNotesServiceTests
 
         appointment.GuardianNotes.Should().Be("notes");
         appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
+    }
+
+    [Fact]
+    public void ClearByGuardian_ShouldThrowValidation_WhenNoteIsEmptyAndStatusIsNotAllowed()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var appointment = CreateAppointment(target.Id);
+
+        appointment.MarkAsRequiresReassignment();
+
+        var context = new UpdateGuardianNotesContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
+            InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
+        };
+
+        // Act
+        var act = () => AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Appointment.CannotClearNotes);
     }
 
     private FamilyMembership CreateParentMembership(Guid patientId, Guid userId) =>
