@@ -7,6 +7,16 @@ description: Use this skill alongside clinicflow-testing-base when writing tests
 
 Specific rules and conventions for testing repository implementations in the Infrastructure layer. These are **integration tests** that run against a real PostgreSQL database via Testcontainers. They live in `ClinicFlow.Infrastructure.IntegrationTests` (`Persistence/Repositories/`, `Persistence/Seeding/`, and `Persistence/UnitOfWorkLockTests.cs`). `ClinicFlow.Infrastructure.Tests` holds the infrastructure unit tests and references neither Testcontainers nor Respawn, so database-backed tests must never be placed there.
 
+## Test Class Ordering
+
+Every test class follows the production code order:
+
+1. **Group by production member**: tests for the first repository method come first, then the next, in the same order the methods appear in the repository interface. For example, `CreateAsync` tests first, then `GetByIdAsync`, then the remaining methods in declaration order.
+2. **Success before failure**: inside each group, all success tests come first, followed by all failure tests. A query that returns an entity and then a `null`/empty result keeps the success test first and the failure test after it.
+3. **Production order inside each block**: order both the success tests and the failure tests by the order the production code reaches that path.
+
+Do not interleave success and failure tests and do not order tests alphabetically. Existing test classes already follow this order; keep it when adding or editing tests.
+
 ## Fixture Lifecycle
 
 Every repository test class uses primary constructor injection of `PostgresFixture`, implements `IAsyncLifetime`, and exposes the `Context` via a property:
