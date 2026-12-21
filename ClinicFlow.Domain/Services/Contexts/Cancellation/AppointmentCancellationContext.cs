@@ -1,4 +1,5 @@
 using ClinicFlow.Domain.Entities;
+using ClinicFlow.Domain.Enums;
 
 namespace ClinicFlow.Domain.Services.Contexts.Cancellation;
 
@@ -12,6 +13,8 @@ public sealed record class AppointmentCancellationContext
     public required AppointmentTypeDefinition AppointmentType { get; init; }
     public required MedicalSpecialty Specialty { get; init; }
     public required FamilyMembership InitiatorMembership { get; init; }
+    public IReadOnlyCollection<ProtectedCategory> AuthorizedCategories { get; init; } = [];
+    public IReadOnlyCollection<Guid> AuthorizedAppointmentIds { get; init; } = [];
     public DateTimeOffset CancelledAt { get; init; }
     public required TimeZoneInfo ClinicTimeZone { get; init; }
 }

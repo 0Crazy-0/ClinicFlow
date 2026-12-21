@@ -108,6 +108,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -132,6 +133,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(Guid.CreateVersion7(), authorId),
         };
 
@@ -159,6 +161,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -183,6 +186,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -210,6 +214,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, otherGuardianId),
         };
 
@@ -237,6 +242,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateSelf(
                 target.Id,
                 userId,
@@ -266,6 +272,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateAdultFamilyMember(
                 target.Id,
                 userId,
@@ -310,6 +317,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = patientAdult,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(patientAdult.Id, authorId),
         };
 
@@ -354,6 +362,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -383,6 +392,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -464,6 +474,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
         };
 
@@ -485,6 +496,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(
                 Guid.CreateVersion7(),
                 Guid.CreateVersion7()
@@ -512,6 +524,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
         };
 
@@ -537,6 +550,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -560,6 +574,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
         };
 
@@ -586,6 +601,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateSelf(
                 target.Id,
                 Guid.CreateVersion7(),
@@ -622,6 +638,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = membership,
         };
 
@@ -662,6 +679,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = adultPatient,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(adultPatient.Id, authorId),
         };
 
@@ -699,6 +717,7 @@ public class AppointmentGuardianNotesServiceTests
         var context = new UpdateGuardianNotesContext
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
         };
 
@@ -746,6 +765,15 @@ public class AppointmentGuardianNotesServiceTests
 
     private static UpdateGuardianNotesArgs CreateValidArgs() => new() { Notes = "Note" };
 
+    private static AppointmentTypeDefinition CreateAppointmentType() =>
+        AppointmentTypeDefinition.Create(
+            AppointmentCategory.Other,
+            AppointmentPurpose.Checkup,
+            "Checkup",
+            "Desc",
+            EncounterDuration.FromMinutes(30)
+        );
+
     private UpdateGuardianNotesContext CreateValidContext()
     {
         var target = CreateMinorPatient();
@@ -753,6 +781,7 @@ public class AppointmentGuardianNotesServiceTests
         return new()
         {
             TargetPatient = target,
+            AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
         };
     }

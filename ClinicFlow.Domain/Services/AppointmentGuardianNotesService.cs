@@ -1,8 +1,10 @@
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
+using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Services.Args.GuardianNotes;
 using ClinicFlow.Domain.Services.Contexts.GuardianNotes;
+using ClinicFlow.Domain.Services.Policies;
 
 namespace ClinicFlow.Domain.Services;
 
@@ -22,6 +24,7 @@ public static class AppointmentGuardianNotesService
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.TargetPatient);
+        ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
 
         if (
@@ -29,6 +32,18 @@ public static class AppointmentGuardianNotesService
             || context.InitiatorMembership.PatientId != appointment.PatientId
         )
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
+
+        if (
+            !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
 
         if (appointment.GuardianNotesAuthorUserId is null)
         {
@@ -59,6 +74,7 @@ public static class AppointmentGuardianNotesService
         ArgumentNullException.ThrowIfNull(appointment);
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.TargetPatient);
+        ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
 
         if (
@@ -66,6 +82,18 @@ public static class AppointmentGuardianNotesService
             || context.InitiatorMembership.PatientId != appointment.PatientId
         )
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
+
+        if (
+            !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
 
         if (appointment.GuardianNotesAuthorUserId is { } authorUserId)
         {

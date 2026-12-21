@@ -51,6 +51,19 @@ public static class AppointmentReschedulingService
         context.InitiatorMembership.EnsureAppointmentAccess(context.AppointmentType.Category);
 
         if (
+            context.InitiatorMembership.Role is not PatientRelationship.Self
+            && !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
+
+        if (
             context.TargetPatient.GetAge(args.NewDate) < FamilyMembership.MinimumAdultAge
             && appointment.ScheduledByUserId != context.InitiatorMembership.UserId
             && context.CreatorLegalAuthority
@@ -103,6 +116,18 @@ public static class AppointmentReschedulingService
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
         context.InitiatorMembership.EnsureGuardianAccess();
+
+        if (
+            !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
 
         var isMinorAtNewDate =
             context.TargetPatient.GetAge(args.NewDate) < FamilyMembership.MinimumAdultAge;

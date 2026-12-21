@@ -19,6 +19,7 @@ public sealed class CancelAppointmentByPatientCommandHandler(
     IMedicalSpecialtyRepository specialtyRepository,
     IDoctorRepository doctorRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CancelAppointmentByPatientCommand>
 {
@@ -45,6 +46,24 @@ public sealed class CancelAppointmentByPatientCommandHandler(
         )
             ?? throw new AppointmentCancellationUnauthorizedException(
                 DomainErrors.Appointment.UnauthorizedCancellation
+            );
+
+        var referenceTime = timeProvider.GetUtcNow();
+
+        var authorizedCategories =
+            await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                appointment.PatientId,
+                initiatorMembership.Id,
+                referenceTime,
+                cancellationToken
+            );
+
+        var authorizedAppointmentIds =
+            await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                appointment.PatientId,
+                initiatorMembership.Id,
+                referenceTime,
+                cancellationToken
             );
 
         var targetPatient = await patientRepository.GetByIdAsync(
@@ -93,7 +112,9 @@ public sealed class CancelAppointmentByPatientCommandHandler(
                 AppointmentType = appointmentType,
                 Specialty = specialty,
                 InitiatorMembership = initiatorMembership,
-                CancelledAt = timeProvider.GetUtcNow(),
+                AuthorizedCategories = authorizedCategories,
+                AuthorizedAppointmentIds = authorizedAppointmentIds,
+                CancelledAt = referenceTime,
                 ClinicTimeZone = timeProvider.LocalTimeZone,
             }
         );

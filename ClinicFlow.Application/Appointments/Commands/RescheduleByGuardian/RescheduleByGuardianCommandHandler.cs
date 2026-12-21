@@ -22,6 +22,7 @@ public sealed class RescheduleByGuardianCommandHandler(
     IScheduleRepository scheduleRepository,
     IPatientPenaltyRepository penaltyRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
@@ -127,6 +128,24 @@ public sealed class RescheduleByGuardianCommandHandler(
                         DomainErrors.Patient.UnauthorizedAccess
                     );
 
+                var referenceTime = timeProvider.GetUtcNow();
+
+                var authorizedCategories =
+                    await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                var authorizedAppointmentIds =
+                    await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
                 AppointmentReschedulingService.RescheduleByGuardian(
                     appointment,
                     new GuardianReschedulingArgs
@@ -142,6 +161,8 @@ public sealed class RescheduleByGuardianCommandHandler(
                         Penalties = penalties,
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
+                        AuthorizedCategories = authorizedCategories,
+                        AuthorizedAppointmentIds = authorizedAppointmentIds,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
                     },
                     clearance

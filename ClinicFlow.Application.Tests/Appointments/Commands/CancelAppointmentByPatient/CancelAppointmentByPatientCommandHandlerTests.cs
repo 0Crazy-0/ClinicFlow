@@ -23,6 +23,8 @@ public class CancelAppointmentByPatientCommandHandlerTests
     private readonly Mock<IMedicalSpecialtyRepository> _specialtyRepositoryMock = new();
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
+    private readonly Mock<IAppointmentConsentGrantRepository> _appointmentConsentGrantRepositoryMock =
+        new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly CancelAppointmentByPatientCommandHandler _sut;
@@ -37,6 +39,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _specialtyRepositoryMock.Object,
             _doctorRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _appointmentConsentGrantRepositoryMock.Object,
             _unitOfWorkMock.Object
         );
     }

@@ -12,9 +12,12 @@ using MediatR;
 namespace ClinicFlow.Application.Appointments.Commands.UpdateGuardianNotesByGuardian;
 
 public sealed class UpdateGuardianNotesByGuardianCommandHandler(
+    TimeProvider timeProvider,
     IAppointmentRepository appointmentRepository,
     IPatientRepository patientRepository,
+    IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<UpdateGuardianNotesByGuardianCommand>
 {
@@ -50,13 +53,44 @@ public sealed class UpdateGuardianNotesByGuardianCommandHandler(
                 appointment.PatientId
             );
 
+        var appointmentType = await appointmentTypeRepository.GetByIdAsync(
+            appointment.AppointmentTypeId,
+            cancellationToken
+        )
+            ?? throw new EntityNotFoundException(
+                DomainErrors.General.NotFound,
+                nameof(AppointmentTypeDefinition),
+                appointment.AppointmentTypeId
+            );
+
+        var referenceTime = timeProvider.GetUtcNow();
+
+        var authorizedCategories =
+            await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                appointment.PatientId,
+                membership.Id,
+                referenceTime,
+                cancellationToken
+            );
+
+        var authorizedAppointmentIds =
+            await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                appointment.PatientId,
+                membership.Id,
+                referenceTime,
+                cancellationToken
+            );
+
         AppointmentGuardianNotesService.UpdateByGuardian(
             appointment,
             new UpdateGuardianNotesArgs { Notes = request.Notes },
             new UpdateGuardianNotesContext
             {
                 TargetPatient = targetPatient,
+                AppointmentType = appointmentType,
                 InitiatorMembership = membership,
+                AuthorizedCategories = authorizedCategories,
+                AuthorizedAppointmentIds = authorizedAppointmentIds,
             }
         );
 
