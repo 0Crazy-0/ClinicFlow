@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Domain.Events.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Exceptions.Scheduling;
@@ -209,6 +210,38 @@ public class RescheduleByGuardianTests
         appointment.GuardianNotes.Should().Be("original");
         appointment.GuardianNotesAuthorUserId.Should().Be(authorId);
         appointment.PatientNotes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void RescheduleByGuardian_ShouldSucceed_WhenGuardianScheduledProtectedAppointment()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var memberUserId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(target.Id, memberUserId);
+        var args = CreateValidArgs();
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateProtectedAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(memberUserId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByGuardian(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
     }
 
     [Fact]
@@ -557,6 +590,42 @@ public class RescheduleByGuardianTests
     }
 
     [Fact]
+    public void RescheduleByGuardian_ShouldThrowUnauthorized_WhenProtectedAppointmentIsNotAccessible()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var memberUserId = Guid.CreateVersion7();
+        var appointment = CreateAppointment(target.Id, Guid.CreateVersion7());
+        var originalDate = appointment.ScheduledDate;
+        var args = CreateValidArgs();
+
+        var context = new PatientReschedulingContext
+        {
+            TargetPatient = target,
+            AppointmentType = CreateProtectedAppointmentType(),
+            DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
+            InitiatorMembership = CreateParentMembership(memberUserId),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByGuardian(
+                appointment,
+                args,
+                context,
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should()
+            .Throw<PatientAccessUnauthorizedException>()
+            .WithMessage(DomainErrors.Patient.UnauthorizedAccess);
+
+        appointment.ScheduledDate.Should().Be(originalDate);
+    }
+
+    [Fact]
     public void RescheduleByGuardian_ShouldThrowValidation_WhenPatientIsAdult()
     {
         // Arrange
@@ -881,6 +950,22 @@ public class RescheduleByGuardianTests
         return appointment;
     }
 
+    private Appointment CreateAppointment(Guid patientId, Guid scheduledByUserId)
+    {
+        var appointment = Appointment.Schedule(
+            patientId,
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(2)),
+            TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(10, 0)),
+            scheduledByUserId
+        );
+
+        appointment.ClearDomainEvents();
+
+        return appointment;
+    }
+
     private GuardianReschedulingArgs CreateValidArgs() =>
         new()
         {
@@ -906,6 +991,16 @@ public class RescheduleByGuardianTests
             "Description",
             EncounterDuration.FromMinutes(30),
             null
+        );
+
+    private static AppointmentTypeDefinition CreateProtectedAppointmentType() =>
+        AppointmentTypeDefinition.Create(
+            AppointmentCategory.Other,
+            AppointmentPurpose.Checkup,
+            "Protected",
+            "Description",
+            EncounterDuration.FromMinutes(30),
+            protectedCareCategory: ProtectedCategory.PregnancyPrevention
         );
 
     private static TimeRange CreateTimeRange() =>
