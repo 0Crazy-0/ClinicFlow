@@ -71,8 +71,10 @@ public static class AppointmentGuardianNotesService
     }
 
     /// <remarks>
-    /// an already empty note is an authorized no-op because there is
-    /// nothing owned to clear. The appointment status gate stays inside the entity.
+    /// An already empty note is an authorized no-op because there is nothing owned to clear.
+    /// The appointment status gate stays inside the entity. Withdrawing an existing note skips
+    /// the protected care gate once the original author is verified, because the operation only
+    /// removes the note and returns no protected data. Every other validation still applies.
     /// </remarks>
     public static void ClearByGuardian(Appointment appointment, UpdateGuardianNotesContext context)
     {
@@ -89,22 +91,6 @@ public static class AppointmentGuardianNotesService
         )
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
-        var referenceDate = DateOnly.FromDateTime(
-            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
-        );
-
-        if (
-            !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
-                context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(referenceDate),
-                appointment.Id,
-                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
-                context.AuthorizedCategories,
-                context.AuthorizedAppointmentIds
-            )
-        )
-            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
-
         if (appointment.GuardianNotesAuthorUserId is { } authorUserId)
         {
             context.InitiatorMembership.EnsureGuardianNotesEditAccess(authorUserId);
@@ -114,6 +100,26 @@ public static class AppointmentGuardianNotesService
                 >= FamilyMembership.MinimumAdultAge
             )
                 throw new DomainValidationException(DomainErrors.Appointment.GuardianRequiresMinor);
+        }
+        else
+        {
+            var referenceDate = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+            );
+
+            if (
+                !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                    context.AppointmentType.ProtectedCareCategory,
+                    context.TargetPatient.GetAge(referenceDate),
+                    appointment.Id,
+                    appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                    context.AuthorizedCategories,
+                    context.AuthorizedAppointmentIds
+                )
+            )
+                throw new PatientAccessUnauthorizedException(
+                    DomainErrors.Patient.UnauthorizedAccess
+                );
         }
 
         appointment.ClearGuardianNotes();
