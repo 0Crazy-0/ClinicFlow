@@ -50,11 +50,15 @@ public static class AppointmentReschedulingService
 
         context.InitiatorMembership.EnsureAppointmentAccess(context.AppointmentType.Category);
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
         if (
             context.InitiatorMembership.Role is not PatientRelationship.Self
             && !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                 context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                context.TargetPatient.GetAge(referenceDate),
                 appointment.Id,
                 appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
                 context.AuthorizedCategories,
@@ -117,10 +121,14 @@ public static class AppointmentReschedulingService
 
         context.InitiatorMembership.EnsureGuardianAccess();
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
         if (
             !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                 context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                context.TargetPatient.GetAge(referenceDate),
                 appointment.Id,
                 appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
                 context.AuthorizedCategories,

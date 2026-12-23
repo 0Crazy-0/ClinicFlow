@@ -104,6 +104,8 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
                         TargetPatient = targetPatient,
                         AppointmentType = appointmentType,
                         InitiatorMembership = membership,
+                        ReferenceTime = referenceTime,
+                        ClinicTimeZone = timeProvider.LocalTimeZone,
                         AuthorizedCategories = authorizedCategories,
                         AuthorizedAppointmentIds = authorizedAppointmentIds,
                     }

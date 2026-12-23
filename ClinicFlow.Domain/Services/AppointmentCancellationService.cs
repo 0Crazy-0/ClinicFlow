@@ -34,11 +34,15 @@ public static class AppointmentCancellationService
         if (appointment.PatientId != context.TargetPatient.Id)
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.CancelledAt, context.ClinicTimeZone).DateTime
+        );
+
         if (
             context.InitiatorMembership.Role is not PatientRelationship.Self
             && !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                 context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                context.TargetPatient.GetAge(referenceDate),
                 appointment.Id,
                 appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
                 context.AuthorizedCategories,
@@ -54,15 +58,11 @@ public static class AppointmentCancellationService
                 DomainErrors.Appointment.CannotCancel
             );
 
-        var localCancelledDateTime = TimeZoneInfo
-            .ConvertTime(context.CancelledAt, context.ClinicTimeZone)
-            .DateTime;
-
         if (context.AppointmentType.Purpose is AppointmentPurpose.Emergency)
             ValidateEmergencyCancellation(
                 context.TargetPatient,
                 context.InitiatorMembership,
-                DateOnly.FromDateTime(localCancelledDateTime)
+                referenceDate
             );
 
         var localStart = appointment.ScheduledDate.ToDateTime(appointment.TimeSlot.Start);

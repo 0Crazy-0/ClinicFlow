@@ -33,6 +33,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -72,6 +73,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -109,6 +111,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -153,6 +156,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -216,6 +220,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -263,6 +268,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -310,6 +316,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -347,6 +354,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -379,6 +387,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateProtectedAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -415,6 +424,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateProtectedAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -569,6 +579,7 @@ public class RescheduleByPatientTests
         var args = CreateValidArgs();
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(),
@@ -598,6 +609,7 @@ public class RescheduleByPatientTests
         var args = CreateValidArgs();
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(),
@@ -655,6 +667,7 @@ public class RescheduleByPatientTests
         };
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, ambiguousDate.DayOfWeek),
@@ -691,6 +704,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(),
@@ -727,6 +741,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(),
@@ -768,6 +783,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateProtectedAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -817,6 +833,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -864,6 +881,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             Penalties = penalties,
@@ -899,6 +917,7 @@ public class RescheduleByPatientTests
 
         var context = new PatientReschedulingContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(appointment.DoctorId, args.NewDate.DayOfWeek),
@@ -968,6 +987,7 @@ public class RescheduleByPatientTests
     private PatientReschedulingContext CreateValidContext() =>
         new()
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
             TargetPatient = CreateSelfPatient(),
             AppointmentType = CreateAppointmentType(),
             DoctorSchedule = CreateSchedule(),

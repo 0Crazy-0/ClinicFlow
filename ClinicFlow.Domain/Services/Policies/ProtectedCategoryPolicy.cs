@@ -204,8 +204,9 @@ public static class ProtectedCategoryPolicy
     /// <param name="authorizedCategories">The protected categories covered by an effective consent grant for the requester's membership.</param>
     /// <param name="authorizedAppointmentIds">The appointments covered by an effective consent grant for the requester's membership.</param>
     /// <remarks>
-    /// Mirrors the appointment history visibility filter. The patient's own membership is
-    /// handled by the caller.
+    /// Mirrors the appointment history visibility filter. Both sides evaluate the patient's
+    /// age on the clinic-local date when the operation executes. The patient's own membership
+    /// is handled by the caller.
     /// </remarks>
     public static bool IsAppointmentAccessibleToFamilyMember(
         ProtectedCategory? category,

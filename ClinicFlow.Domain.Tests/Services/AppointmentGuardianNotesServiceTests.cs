@@ -27,6 +27,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "First note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -54,6 +56,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Updated note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -177,6 +181,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -202,6 +208,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(Guid.CreateVersion7(), authorId),
@@ -226,6 +234,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateProtectedAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
@@ -255,6 +265,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Outsider attempt" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, otherGuardianId),
@@ -283,6 +295,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateSelf(
@@ -313,6 +327,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateAdultFamilyMember(
@@ -358,6 +374,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note for adult" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = patientAdult,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(patientAdult.Id, authorId),
@@ -403,6 +421,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -433,6 +453,8 @@ public class AppointmentGuardianNotesServiceTests
         var args = new UpdateGuardianNotesArgs { Notes = "Note" };
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -460,6 +482,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -557,6 +581,8 @@ public class AppointmentGuardianNotesServiceTests
         var appointment = CreateAppointment(Guid.CreateVersion7()); // different patient id
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
@@ -579,6 +605,8 @@ public class AppointmentGuardianNotesServiceTests
         var appointment = CreateAppointment(target.Id);
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(
@@ -604,6 +632,8 @@ public class AppointmentGuardianNotesServiceTests
         var appointment = CreateAppointment(target.Id);
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateProtectedAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
@@ -629,6 +659,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
@@ -656,6 +688,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = FamilyMembership.CreateSelf(
@@ -693,6 +727,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = membership,
@@ -734,6 +770,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = adultPatient,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(adultPatient.Id, authorId),
@@ -772,6 +810,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, authorId),
@@ -800,6 +840,8 @@ public class AppointmentGuardianNotesServiceTests
 
         var context = new UpdateGuardianNotesContext
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),
@@ -871,6 +913,8 @@ public class AppointmentGuardianNotesServiceTests
 
         return new()
         {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
             TargetPatient = target,
             AppointmentType = CreateAppointmentType(),
             InitiatorMembership = CreateParentMembership(target.Id, Guid.CreateVersion7()),

@@ -26,6 +26,7 @@ public static class AppointmentGuardianNotesService
         ArgumentNullException.ThrowIfNull(context.TargetPatient);
         ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
+        ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
 
         if (
             context.TargetPatient.Id != appointment.PatientId
@@ -33,10 +34,14 @@ public static class AppointmentGuardianNotesService
         )
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
         if (
             !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                 context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                context.TargetPatient.GetAge(referenceDate),
                 appointment.Id,
                 appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
                 context.AuthorizedCategories,
@@ -76,6 +81,7 @@ public static class AppointmentGuardianNotesService
         ArgumentNullException.ThrowIfNull(context.TargetPatient);
         ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
+        ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
 
         if (
             context.TargetPatient.Id != appointment.PatientId
@@ -83,10 +89,14 @@ public static class AppointmentGuardianNotesService
         )
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
         if (
             !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                 context.AppointmentType.ProtectedCareCategory,
-                context.TargetPatient.GetAge(appointment.ScheduledDate),
+                context.TargetPatient.GetAge(referenceDate),
                 appointment.Id,
                 appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
                 context.AuthorizedCategories,

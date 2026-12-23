@@ -161,6 +161,7 @@ public sealed class RescheduleByGuardianCommandHandler(
                         Penalties = penalties,
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
+                        ReferenceTime = referenceTime,
                         AuthorizedCategories = authorizedCategories,
                         AuthorizedAppointmentIds = authorizedAppointmentIds,
                         ClinicTimeZone = timeProvider.LocalTimeZone,

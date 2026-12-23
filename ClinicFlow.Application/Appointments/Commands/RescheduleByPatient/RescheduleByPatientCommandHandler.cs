@@ -171,6 +171,7 @@ public sealed class RescheduleByPatientCommandHandler(
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
                         CreatorLegalAuthority = creatorMembership?.LegalAuthority,
+                        ReferenceTime = referenceTime,
                         AuthorizedCategories = authorizedCategories,
                         AuthorizedAppointmentIds = authorizedAppointmentIds,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
