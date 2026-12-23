@@ -516,6 +516,34 @@ public class AppointmentGuardianNotesServiceTests
     }
 
     [Fact]
+    public void ClearByGuardian_ShouldNotApplyProtectedCareGate_WhenNoteIsEmptyAndInitiatorIsSelf()
+    {
+        // Arrange
+        var target = CreateMinorPatient();
+        var appointment = CreateAppointment(target.Id);
+        var context = new UpdateGuardianNotesContext
+        {
+            ReferenceTime = _fakeTime.GetUtcNow(),
+            ClinicTimeZone = _fakeTime.LocalTimeZone,
+            TargetPatient = target,
+            AppointmentType = CreateProtectedAppointmentType(),
+            InitiatorMembership = FamilyMembership.CreateSelf(
+                target.Id,
+                Guid.CreateVersion7(),
+                _fakeTime.GetUtcNow().UtcDateTime
+            ),
+        };
+
+        // Act
+        var act = () => AppointmentGuardianNotesService.ClearByGuardian(appointment, context);
+
+        // Assert
+        act.Should().NotThrow();
+        appointment.GuardianNotes.Should().BeEmpty();
+        appointment.GuardianNotesAuthorUserId.Should().BeNull();
+    }
+
+    [Fact]
     public void ClearByGuardian_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
