@@ -18,6 +18,42 @@ public class RescheduleByStaffTests
     private readonly FakeTimeProvider _fakeTime = new();
 
     [Fact]
+    public void RescheduleByStaff_ShouldSucceed_WhenValid()
+    {
+        // Arrange
+        var appointment = CreateAppointment();
+
+        var args = new StaffReschedulingArgs
+        {
+            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
+            NewTimeSlot = TimeRange.Create(new TimeOnly(10, 0), new TimeOnly(11, 0)),
+        };
+
+        var context = new StaffReschedulingContext
+        {
+            DoctorSchedule = Schedule.Create(
+                appointment.DoctorId,
+                args.NewDate.DayOfWeek,
+                TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(17, 0))
+            ),
+            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
+        };
+
+        // Act
+        AppointmentReschedulingService.RescheduleByStaff(
+            appointment,
+            args,
+            context,
+            SchedulingClearance.Granted()
+        );
+
+        // Assert
+        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
+        appointment.ScheduledDate.Should().Be(args.NewDate);
+        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
+    }
+
+    [Fact]
     public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenAppointmentIsNull()
     {
         // Arrange & Act
@@ -50,22 +86,6 @@ public class RescheduleByStaffTests
     }
 
     [Fact]
-    public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenContextIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByStaff(
-                CreateAppointment(),
-                CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
-            );
-
-        // Assert
-        act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
     public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenNewTimeRangeIsNull()
     {
         // Arrange & Act
@@ -85,22 +105,19 @@ public class RescheduleByStaffTests
     }
 
     [Fact]
-    public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull()
+    public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenContextIsNull()
     {
         // Arrange & Act
         var act = () =>
             AppointmentReschedulingService.RescheduleByStaff(
                 CreateAppointment(),
                 CreateValidArgs(),
-                CreateValidContext() with
-                {
-                    ClinicTimeZone = null!,
-                },
+                null!,
                 SchedulingClearance.Granted()
             );
 
         // Assert
-        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
+        act.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -120,6 +137,25 @@ public class RescheduleByStaffTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void RescheduleByStaff_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentReschedulingService.RescheduleByStaff(
+                CreateAppointment(),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    ClinicTimeZone = null!,
+                },
+                SchedulingClearance.Granted()
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
     }
 
     [Fact]
@@ -213,42 +249,6 @@ public class RescheduleByStaffTests
         act.Should()
             .Throw<DoctorNotAvailableException>()
             .WithMessage(DomainErrors.Schedule.DoctorNotAvailable);
-    }
-
-    [Fact]
-    public void RescheduleByStaff_ShouldSucceed_WhenValid()
-    {
-        // Arrange
-        var appointment = CreateAppointment();
-
-        var args = new StaffReschedulingArgs
-        {
-            NewDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
-            NewTimeSlot = TimeRange.Create(new TimeOnly(10, 0), new TimeOnly(11, 0)),
-        };
-
-        var context = new StaffReschedulingContext
-        {
-            DoctorSchedule = Schedule.Create(
-                appointment.DoctorId,
-                args.NewDate.DayOfWeek,
-                TimeRange.Create(new TimeOnly(9, 0), new TimeOnly(17, 0))
-            ),
-            ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
-        };
-
-        // Act
-        AppointmentReschedulingService.RescheduleByStaff(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
-
-        // Assert
-        appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
-        appointment.ScheduledDate.Should().Be(args.NewDate);
-        appointment.TimeSlot.Should().Be(args.NewTimeSlot);
     }
 
     private StaffReschedulingArgs CreateValidArgs() =>

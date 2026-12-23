@@ -112,6 +112,38 @@ public class AppointmentConsentGrantRepositoryTests(PostgresFixture fixture) : I
     }
 
     [Fact]
+    public async Task GetPatientIdByIdAsync_ShouldReturnPatientId_WhenExists()
+    {
+        // Arrange
+        var grant = await CreateCategoryGrantAsync();
+
+        // Act
+        var result = await _sut.GetPatientIdByIdAsync(
+            grant.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().Be(grant.PatientId);
+    }
+
+    [Fact]
+    public async Task GetPatientIdByIdAsync_ShouldReturnNull_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.GetPatientIdByIdAsync(
+            nonExistentId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public async Task HasEffectiveCategoryGrantAsync_ShouldReturnTrue_WhenEffectiveGrantExists()
     {
         // Arrange

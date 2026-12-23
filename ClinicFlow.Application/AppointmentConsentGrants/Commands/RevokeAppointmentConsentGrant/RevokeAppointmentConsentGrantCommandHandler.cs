@@ -19,7 +19,7 @@ public sealed class RevokeAppointmentConsentGrantCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var grant = await consentGrantRepository.GetByIdAsync(
+        var patientId = await consentGrantRepository.GetPatientIdByIdAsync(
             request.ConsentGrantId,
             cancellationToken
         )
@@ -29,14 +29,32 @@ public sealed class RevokeAppointmentConsentGrantCommandHandler(
                 request.ConsentGrantId
             );
 
-        var requesterIsAuthorized = await familyMembershipRepository.HasActiveSelfMembershipAsync(
-            request.RequesterUserId,
-            grant.PatientId,
+        await unitOfWork.ExecuteWithLockAsync(
+            patientId,
+            async cancellationToken =>
+            {
+                var grant = await consentGrantRepository.GetByIdAsync(
+                    request.ConsentGrantId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(AppointmentConsentGrant),
+                        request.ConsentGrantId
+                    );
+
+                var requesterIsAuthorized =
+                    await familyMembershipRepository.HasActiveSelfMembershipAsync(
+                        request.RequesterUserId,
+                        grant.PatientId,
+                        cancellationToken
+                    );
+
+                grant.Revoke(requesterIsAuthorized, timeProvider.GetUtcNow());
+
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            },
             cancellationToken
         );
-
-        grant.Revoke(requesterIsAuthorized, timeProvider.GetUtcNow());
-
-        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

@@ -457,6 +457,94 @@ public class ProtectedCategoryPolicyTests
     }
 
     [Fact]
+    public void IsAppointmentAccessibleToFamilyMember_ShouldReturnTrue_WhenScheduledByRequester()
+    {
+        // Act & Assert
+        ProtectedCategoryPolicy
+            .IsAppointmentAccessibleToFamilyMember(
+                category: ProtectedCategory.MentalHealthCounseling,
+                patientAge: 15,
+                appointmentId: Guid.CreateVersion7(),
+                wasScheduledByRequester: true,
+                authorizedCategories: [],
+                authorizedAppointmentIds: []
+            )
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void IsAppointmentAccessibleToFamilyMember_ShouldReturnTrue_WhenCategoryIsAuthorized()
+    {
+        // Act & Assert
+        ProtectedCategoryPolicy
+            .IsAppointmentAccessibleToFamilyMember(
+                category: ProtectedCategory.MentalHealthCounseling,
+                patientAge: 15,
+                appointmentId: Guid.CreateVersion7(),
+                wasScheduledByRequester: false,
+                authorizedCategories: [ProtectedCategory.MentalHealthCounseling],
+                authorizedAppointmentIds: []
+            )
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void IsAppointmentAccessibleToFamilyMember_ShouldReturnTrue_WhenAppointmentIsAuthorized()
+    {
+        // Arrange
+        var appointmentId = Guid.CreateVersion7();
+
+        // Act & Assert
+        ProtectedCategoryPolicy
+            .IsAppointmentAccessibleToFamilyMember(
+                category: ProtectedCategory.MentalHealthCounseling,
+                patientAge: 15,
+                appointmentId: appointmentId,
+                wasScheduledByRequester: false,
+                authorizedCategories: [],
+                authorizedAppointmentIds: [appointmentId]
+            )
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void IsAppointmentAccessibleToFamilyMember_ShouldReturnTrue_WhenCategoryIsNotProtectedByAge()
+    {
+        // Act & Assert
+        ProtectedCategoryPolicy
+            .IsAppointmentAccessibleToFamilyMember(
+                category: ProtectedCategory.MentalHealthCounseling,
+                patientAge: 11,
+                appointmentId: Guid.CreateVersion7(),
+                wasScheduledByRequester: false,
+                authorizedCategories: [],
+                authorizedAppointmentIds: []
+            )
+            .Should()
+            .BeTrue();
+    }
+
+    [Fact]
+    public void IsAppointmentAccessibleToFamilyMember_ShouldReturnFalse_WhenProtectedAndUnauthorized()
+    {
+        // Act & Assert
+        ProtectedCategoryPolicy
+            .IsAppointmentAccessibleToFamilyMember(
+                category: ProtectedCategory.MentalHealthCounseling,
+                patientAge: 15,
+                appointmentId: Guid.CreateVersion7(),
+                wasScheduledByRequester: false,
+                authorizedCategories: [],
+                authorizedAppointmentIds: []
+            )
+            .Should()
+            .BeFalse();
+    }
+
+    [Fact]
     public void IsVisibleToFamilyMember_ShouldReturnTrue_WhenRecordHasNoProtectedCategory()
     {
         // Arrange

@@ -24,6 +24,16 @@ public sealed class AppointmentRepository(ApplicationDbContext dbContext) : IApp
         CancellationToken cancellationToken = default
     ) => await dbContext.Appointments.FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
 
+    public async Task<Guid?> GetPatientIdByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .Appointments.AsNoTracking()
+            .Where(a => a.Id == id)
+            .Select(a => (Guid?)a.PatientId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<(IReadOnlyList<Appointment> Items, int TotalCount)> GetByDoctorIdAndDateAsync(
         Guid doctorId,
         DateOnly date,

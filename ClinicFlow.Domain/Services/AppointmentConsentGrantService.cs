@@ -10,6 +10,8 @@ namespace ClinicFlow.Domain.Services;
 /// Authorizes a family member to see a minor patient's protected appointments,
 /// either of a whole protected care category or of a specific appointment,
 /// following the patient's own written authorization.
+/// The resulting grant is also a precondition for that member to operate on covered
+/// appointments they did not schedule.
 /// </summary>
 public static class AppointmentConsentGrantService
 {

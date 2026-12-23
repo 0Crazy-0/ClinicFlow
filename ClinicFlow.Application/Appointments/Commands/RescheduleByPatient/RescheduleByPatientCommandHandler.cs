@@ -25,6 +25,7 @@ public sealed class RescheduleByPatientCommandHandler(
     IScheduleRepository scheduleRepository,
     IPatientPenaltyRepository penaltyRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
@@ -136,6 +137,24 @@ public sealed class RescheduleByPatientCommandHandler(
                     cancellationToken
                 );
 
+                var referenceTime = timeProvider.GetUtcNow();
+
+                var authorizedCategories =
+                    await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                var authorizedAppointmentIds =
+                    await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
                 AppointmentReschedulingService.RescheduleByPatient(
                     appointment,
                     new PatientReschedulingArgs
@@ -152,6 +171,9 @@ public sealed class RescheduleByPatientCommandHandler(
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
                         CreatorLegalAuthority = creatorMembership?.LegalAuthority,
+                        ReferenceTime = referenceTime,
+                        AuthorizedCategories = authorizedCategories,
+                        AuthorizedAppointmentIds = authorizedAppointmentIds,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
                     },
                     clearance

@@ -19,6 +19,7 @@ public sealed class CancelAppointmentByPatientCommandHandler(
     IMedicalSpecialtyRepository specialtyRepository,
     IDoctorRepository doctorRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CancelAppointmentByPatientCommand>
 {
@@ -28,7 +29,7 @@ public sealed class CancelAppointmentByPatientCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var appointment = await appointmentRepository.GetByIdAsync(
+        var patientId = await appointmentRepository.GetPatientIdByIdAsync(
             request.AppointmentId,
             cancellationToken
         )
@@ -38,66 +39,106 @@ public sealed class CancelAppointmentByPatientCommandHandler(
                 request.AppointmentId
             );
 
-        var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.InitiatorUserId,
-            appointment.PatientId,
-            cancellationToken
-        )
-            ?? throw new AppointmentCancellationUnauthorizedException(
-                DomainErrors.Appointment.UnauthorizedCancellation
-            );
-
-        var targetPatient = await patientRepository.GetByIdAsync(
-            appointment.PatientId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(Patient),
-                appointment.PatientId
-            );
-
-        var appointmentType = await appointmentTypeRepository.GetByIdAsync(
-            appointment.AppointmentTypeId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(AppointmentTypeDefinition),
-                appointment.AppointmentTypeId
-            );
-
-        var doctor = await doctorRepository.GetByIdAsync(appointment.DoctorId, cancellationToken)
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(Doctor),
-                appointment.DoctorId
-            );
-
-        var specialty = await specialtyRepository.GetByIdAsync(
-            doctor.MedicalSpecialtyId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(MedicalSpecialty),
-                doctor.MedicalSpecialtyId
-            );
-
-        AppointmentCancellationService.CancelByPatient(
-            appointment,
-            new PatientCancellationArgs { Reason = request.Reason },
-            new AppointmentCancellationContext
+        await unitOfWork.ExecuteWithLockAsync(
+            patientId,
+            async cancellationToken =>
             {
-                TargetPatient = targetPatient,
-                AppointmentType = appointmentType,
-                Specialty = specialty,
-                InitiatorMembership = initiatorMembership,
-                CancelledAt = timeProvider.GetUtcNow(),
-                ClinicTimeZone = timeProvider.LocalTimeZone,
-            }
-        );
+                var appointment = await appointmentRepository.GetByIdAsync(
+                    request.AppointmentId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(Appointment),
+                        request.AppointmentId
+                    );
 
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+                var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
+                    request.InitiatorUserId,
+                    appointment.PatientId,
+                    cancellationToken
+                )
+                    ?? throw new AppointmentCancellationUnauthorizedException(
+                        DomainErrors.Appointment.UnauthorizedCancellation
+                    );
+
+                var referenceTime = timeProvider.GetUtcNow();
+
+                var authorizedCategories =
+                    await appointmentConsentGrantRepository.GetEffectiveCategoriesAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                var authorizedAppointmentIds =
+                    await appointmentConsentGrantRepository.GetEffectiveAppointmentIdsAsync(
+                        appointment.PatientId,
+                        initiatorMembership.Id,
+                        referenceTime,
+                        cancellationToken
+                    );
+
+                var targetPatient = await patientRepository.GetByIdAsync(
+                    appointment.PatientId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(Patient),
+                        appointment.PatientId
+                    );
+
+                var appointmentType = await appointmentTypeRepository.GetByIdAsync(
+                    appointment.AppointmentTypeId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(AppointmentTypeDefinition),
+                        appointment.AppointmentTypeId
+                    );
+
+                var doctor = await doctorRepository.GetByIdAsync(
+                    appointment.DoctorId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(Doctor),
+                        appointment.DoctorId
+                    );
+
+                var specialty = await specialtyRepository.GetByIdAsync(
+                    doctor.MedicalSpecialtyId,
+                    cancellationToken
+                )
+                    ?? throw new EntityNotFoundException(
+                        DomainErrors.General.NotFound,
+                        nameof(MedicalSpecialty),
+                        doctor.MedicalSpecialtyId
+                    );
+
+                AppointmentCancellationService.CancelByPatient(
+                    appointment,
+                    new PatientCancellationArgs { Reason = request.Reason },
+                    new AppointmentCancellationContext
+                    {
+                        TargetPatient = targetPatient,
+                        AppointmentType = appointmentType,
+                        Specialty = specialty,
+                        InitiatorMembership = initiatorMembership,
+                        AuthorizedCategories = authorizedCategories,
+                        AuthorizedAppointmentIds = authorizedAppointmentIds,
+                        CancelledAt = referenceTime,
+                        ClinicTimeZone = timeProvider.LocalTimeZone,
+                    }
+                );
+
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            },
+            cancellationToken
+        );
     }
 }

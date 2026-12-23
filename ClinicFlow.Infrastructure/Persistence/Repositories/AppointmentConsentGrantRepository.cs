@@ -28,6 +28,16 @@ public sealed class AppointmentConsentGrantRepository(ApplicationDbContext dbCon
             cancellationToken
         );
 
+    public async Task<Guid?> GetPatientIdByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .AppointmentConsentGrants.AsNoTracking()
+            .Where(g => g.Id == id)
+            .Select(g => (Guid?)g.PatientId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<bool> HasEffectiveCategoryGrantAsync(
         Guid patientId,
         Guid recipientMembershipId,

@@ -12,6 +12,8 @@ public interface IAppointmentConsentGrantRepository
         CancellationToken cancellationToken = default
     );
 
+    Task<Guid?> GetPatientIdByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     Task<bool> HasEffectiveCategoryGrantAsync(
         Guid patientId,
         Guid recipientMembershipId,

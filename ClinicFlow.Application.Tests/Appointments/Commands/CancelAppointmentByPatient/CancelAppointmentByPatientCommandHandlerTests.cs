@@ -23,12 +23,30 @@ public class CancelAppointmentByPatientCommandHandlerTests
     private readonly Mock<IMedicalSpecialtyRepository> _specialtyRepositoryMock = new();
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
+    private readonly Mock<IAppointmentConsentGrantRepository> _appointmentConsentGrantRepositoryMock =
+        new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly CancelAppointmentByPatientCommandHandler _sut;
 
     public CancelAppointmentByPatientCommandHandlerTests()
     {
+        _unitOfWorkMock
+            .Setup(x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Returns(
+                (
+                    Guid _,
+                    Func<CancellationToken, Task> operation,
+                    CancellationToken cancellationToken
+                ) => operation(cancellationToken)
+            );
+
         _sut = new CancelAppointmentByPatientCommandHandler(
             _fakeTime,
             _appointmentRepositoryMock.Object,
@@ -37,6 +55,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _specialtyRepositoryMock.Object,
             _doctorRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _appointmentConsentGrantRepositoryMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -67,6 +86,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
         );
 
         _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
+        _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _familyMembershipRepositoryMock
@@ -95,6 +119,15 @@ public class CancelAppointmentByPatientCommandHandlerTests
         await _sut.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
+        _unitOfWorkMock.Verify(
+            u =>
+                u.ExecuteWithLockAsync(
+                    patientId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
 
         appointment.Status.Should().Be(AppointmentStatus.Cancelled);
@@ -113,8 +146,10 @@ public class CancelAppointmentByPatientCommandHandlerTests
         );
 
         _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Appointment?)null);
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid?)null);
 
         // Act
         var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -143,6 +178,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var typeId = Guid.CreateVersion7();
         var appointment = CreateAppointment(patientId, doctorId, typeId);
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -187,6 +227,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -236,6 +281,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -289,6 +339,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
@@ -347,6 +402,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
+        _appointmentRepositoryMock
+            .Setup(r =>
+                r.GetPatientIdByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(patientId);
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);

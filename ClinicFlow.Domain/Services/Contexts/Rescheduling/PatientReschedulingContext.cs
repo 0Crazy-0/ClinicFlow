@@ -14,5 +14,8 @@ public sealed record class PatientReschedulingContext
     public required Schedule DoctorSchedule { get; init; }
     public required FamilyMembership InitiatorMembership { get; init; }
     public LegalAuthorityType? CreatorLegalAuthority { get; init; }
+    public DateTimeOffset ReferenceTime { get; init; }
+    public IReadOnlyCollection<ProtectedCategory> AuthorizedCategories { get; init; } = [];
+    public IReadOnlyCollection<Guid> AuthorizedAppointmentIds { get; init; } = [];
     public required TimeZoneInfo ClinicTimeZone { get; init; }
 }

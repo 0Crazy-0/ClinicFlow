@@ -50,6 +50,23 @@ public static class AppointmentReschedulingService
 
         context.InitiatorMembership.EnsureAppointmentAccess(context.AppointmentType.Category);
 
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
+        if (
+            context.InitiatorMembership.Role is not PatientRelationship.Self
+            && !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(referenceDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
+
         if (
             context.TargetPatient.GetAge(args.NewDate) < FamilyMembership.MinimumAdultAge
             && appointment.ScheduledByUserId != context.InitiatorMembership.UserId
@@ -103,6 +120,22 @@ public static class AppointmentReschedulingService
             throw new DomainValidationException(DomainErrors.Appointment.DataMismatch);
 
         context.InitiatorMembership.EnsureGuardianAccess();
+
+        var referenceDate = DateOnly.FromDateTime(
+            TimeZoneInfo.ConvertTime(context.ReferenceTime, context.ClinicTimeZone).DateTime
+        );
+
+        if (
+            !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.AppointmentType.ProtectedCareCategory,
+                context.TargetPatient.GetAge(referenceDate),
+                appointment.Id,
+                appointment.ScheduledByUserId == context.InitiatorMembership.UserId,
+                context.AuthorizedCategories,
+                context.AuthorizedAppointmentIds
+            )
+        )
+            throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
 
         var isMinorAtNewDate =
             context.TargetPatient.GetAge(args.NewDate) < FamilyMembership.MinimumAdultAge;

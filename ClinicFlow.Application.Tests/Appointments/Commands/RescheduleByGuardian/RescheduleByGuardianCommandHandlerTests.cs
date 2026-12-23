@@ -27,6 +27,8 @@ public class RescheduleByGuardianCommandHandlerTests
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
     private readonly Mock<IPatientPenaltyRepository> _penaltyRepositoryMock = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
+    private readonly Mock<IAppointmentConsentGrantRepository> _appointmentConsentGrantRepositoryMock =
+        new();
     private readonly Mock<IRegionalSchedulingService> _regionalSchedulingServiceMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly RescheduleByGuardianCommandHandler _sut;
@@ -57,6 +59,7 @@ public class RescheduleByGuardianCommandHandlerTests
             _scheduleRepositoryMock.Object,
             _penaltyRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _appointmentConsentGrantRepositoryMock.Object,
             _regionalSchedulingServiceMock.Object,
             _fakeTime,
             _unitOfWorkMock.Object

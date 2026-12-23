@@ -104,6 +104,44 @@ public class AppointmentRepositoryTests(PostgresFixture fixture) : IAsyncLifetim
     }
 
     [Fact]
+    public async Task GetPatientIdByIdAsync_ShouldReturnPatientId_WhenExists()
+    {
+        // Arrange
+        var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetLocalNow().DateTime.AddDays(1));
+        var timeRange = TimeRange.Create(new TimeOnly(9), new TimeOnly(10));
+        var (appointment, _, _) = await CreateAppointmentDraftAsync(scheduledDate, timeRange);
+
+        Context.Appointments.Add(appointment);
+
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetPatientIdByIdAsync(
+            appointment.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().Be(appointment.PatientId);
+    }
+
+    [Fact]
+    public async Task GetPatientIdByIdAsync_ShouldReturnNull_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.GetPatientIdByIdAsync(
+            nonExistentId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetByDoctorIdAndDateAsync_ShouldReturnPaginatedAppointments_ForDoctorOnSpecificDate()
     {
         // Arrange
