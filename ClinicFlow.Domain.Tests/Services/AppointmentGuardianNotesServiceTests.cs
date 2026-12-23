@@ -172,6 +172,24 @@ public class AppointmentGuardianNotesServiceTests
     }
 
     [Fact]
+    public void UpdateByGuardian_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentGuardianNotesService.UpdateByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidArgs(),
+                CreateValidContext() with
+                {
+                    ClinicTimeZone = null!,
+                }
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
+    }
+
+    [Fact]
     public void UpdateByGuardian_ShouldThrowValidation_WhenTargetMismatch()
     {
         // Arrange
@@ -571,6 +589,23 @@ public class AppointmentGuardianNotesServiceTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void ClearByGuardian_ShouldThrowArgumentNullException_WhenClinicTimeZoneIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            AppointmentGuardianNotesService.ClearByGuardian(
+                CreateAppointment(Guid.CreateVersion7()),
+                CreateValidContext() with
+                {
+                    ClinicTimeZone = null!,
+                }
+            );
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
     }
 
     [Fact]
