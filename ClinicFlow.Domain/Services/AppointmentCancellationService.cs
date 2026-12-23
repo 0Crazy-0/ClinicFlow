@@ -54,11 +54,15 @@ public static class AppointmentCancellationService
                 DomainErrors.Appointment.CannotCancel
             );
 
+        var localCancelledDateTime = TimeZoneInfo
+            .ConvertTime(context.CancelledAt, context.ClinicTimeZone)
+            .DateTime;
+
         if (context.AppointmentType.Purpose is AppointmentPurpose.Emergency)
             ValidateEmergencyCancellation(
                 context.TargetPatient,
                 context.InitiatorMembership,
-                appointment.ScheduledDate
+                DateOnly.FromDateTime(localCancelledDateTime)
             );
 
         var localStart = appointment.ScheduledDate.ToDateTime(appointment.TimeSlot.Start);
