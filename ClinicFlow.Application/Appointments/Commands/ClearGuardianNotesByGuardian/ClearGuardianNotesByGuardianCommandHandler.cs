@@ -69,7 +69,7 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
                         appointment.PatientId
                     );
 
-                var appointmentType = await appointmentTypeRepository.GetByIdAsync(
+                var appointmentType = await appointmentTypeRepository.GetByIdIncludingDeletedAsync(
                     appointment.AppointmentTypeId,
                     cancellationToken
                 )

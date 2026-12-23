@@ -117,7 +117,10 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
 
         _appointmentTypeRepositoryMock
             .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
+                r.GetByIdIncludingDeletedAsync(
+                    appointment.AppointmentTypeId,
+                    It.IsAny<CancellationToken>()
+                )
             )
             .ReturnsAsync(appointmentType);
 
@@ -325,7 +328,10 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
 
         _appointmentTypeRepositoryMock
             .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
+                r.GetByIdIncludingDeletedAsync(
+                    appointment.AppointmentTypeId,
+                    It.IsAny<CancellationToken>()
+                )
             )
             .ReturnsAsync(appointmentType);
 

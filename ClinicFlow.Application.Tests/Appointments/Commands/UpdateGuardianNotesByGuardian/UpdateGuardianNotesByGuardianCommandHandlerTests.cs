@@ -136,7 +136,10 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
 
         _appointmentTypeRepositoryMock
             .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
+                r.GetByIdIncludingDeletedAsync(
+                    appointment.AppointmentTypeId,
+                    It.IsAny<CancellationToken>()
+                )
             )
             .ReturnsAsync(appointmentType);
 
