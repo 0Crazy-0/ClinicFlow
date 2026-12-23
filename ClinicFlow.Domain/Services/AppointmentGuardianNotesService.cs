@@ -1,5 +1,6 @@
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
+using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Services.Args.GuardianNotes;
@@ -108,7 +109,8 @@ public static class AppointmentGuardianNotesService
             );
 
             if (
-                !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
+                context.InitiatorMembership.Role is not PatientRelationship.Self
+                && !ProtectedCategoryPolicy.IsAppointmentAccessibleToFamilyMember(
                     context.AppointmentType.ProtectedCareCategory,
                     context.TargetPatient.GetAge(referenceDate),
                     appointment.Id,
