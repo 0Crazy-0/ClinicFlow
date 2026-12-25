@@ -20,6 +20,15 @@ public sealed class LeaveFamilyMembershipCommandHandler(
         CancellationToken cancellationToken
     )
     {
+        if (
+            await familyMembershipRepository.HasSuspendedMembershipAsync(
+                request.UserId,
+                request.PatientId,
+                cancellationToken
+            )
+        )
+            throw new DomainValidationException(DomainErrors.FamilyMembership.Suspended);
+
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
             request.UserId,
             request.PatientId,
