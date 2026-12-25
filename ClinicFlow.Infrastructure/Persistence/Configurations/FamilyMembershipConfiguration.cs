@@ -13,6 +13,9 @@ public sealed class FamilyMembershipConfiguration : IEntityTypeConfiguration<Fam
         builder.Property(m => m.LegalAuthority).HasConversion<string>();
         builder.Property(m => m.Status).HasConversion<string>();
         builder.Property(m => m.AccessLevel).HasConversion<string>();
+        builder
+            .Property(m => m.SuspensionReason)
+            .HasMaxLength(FamilyMembership.MaxSuspensionReasonLength);
 
         builder
             .PrimitiveCollection(m => m.AllowedAppointmentCategories)
@@ -36,7 +39,7 @@ public sealed class FamilyMembershipConfiguration : IEntityTypeConfiguration<Fam
         builder
             .HasIndex(m => new { m.UserId, m.PatientId })
             .IsUnique()
-            .HasFilter("\"Status\" = 'Active'");
+            .HasFilter("\"Status\" IN ('Active', 'Suspended')");
 
         builder.HasIndex(m => new
         {
