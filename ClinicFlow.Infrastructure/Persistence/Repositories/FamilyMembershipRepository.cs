@@ -66,6 +66,38 @@ public sealed class FamilyMembershipRepository(ApplicationDbContext dbContext)
         );
     }
 
+    /// <inheritdoc />
+    public async Task<LegalAuthorityType?> GetActiveOrSuspendedLegalAuthorityAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .FamilyMemberships.Where(m =>
+                m.UserId == userId
+                && m.PatientId == patientId
+                && (
+                    m.Status == FamilyMembershipStatus.Active
+                    || m.Status == FamilyMembershipStatus.Suspended
+                )
+            )
+            .Select(m => (LegalAuthorityType?)m.LegalAuthority)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<bool> HasSuspendedMembershipAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext.FamilyMemberships.AnyAsync(
+            m =>
+                m.UserId == userId
+                && m.PatientId == patientId
+                && m.Status == FamilyMembershipStatus.Suspended,
+            cancellationToken
+        );
+
     public async Task<bool> HasActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
