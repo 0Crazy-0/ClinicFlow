@@ -13,6 +13,7 @@ public interface IFamilyMembershipRepository
         CancellationToken cancellationToken = default
     );
     Task<FamilyMembership?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Guid?> GetUserIdByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<FamilyMembership?> GetActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
