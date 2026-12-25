@@ -19,6 +19,7 @@ public sealed partial class UnitOfWork(ApplicationDbContext dbContext, IPublishe
 {
     private readonly List<INotification> _pendingNotifications = [];
 
+    /// <inheritdoc />
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         // Stryker disable once Equality: see docs/tooling/stryker.md, section "3. UnitOfWork Domain Events Filter"
