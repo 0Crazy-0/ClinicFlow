@@ -7,12 +7,38 @@ namespace ClinicFlow.Infrastructure.Persistence;
 // covered by ClinicFlow.Infrastructure.IntegrationTests.
 public sealed partial class UnitOfWork
 {
-    public async Task<TResult> ExecuteWithLockAsync<TResult>(
+    /// <inheritdoc />
+    public Task<TResult> ExecuteWithLockAsync<TResult>(
         Guid lockKey,
+        Func<CancellationToken, Task<TResult>> operation,
+        CancellationToken cancellationToken = default
+    ) => ExecuteWithLockAsync([lockKey], operation, cancellationToken);
+
+    /// <inheritdoc />
+    public Task ExecuteWithLockAsync(
+        Guid lockKey,
+        Func<CancellationToken, Task> operation,
+        CancellationToken cancellationToken = default
+    ) => ExecuteWithLockAsync([lockKey], operation, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<TResult> ExecuteWithLockAsync<TResult>(
+        IReadOnlyCollection<Guid> lockKeys,
         Func<CancellationToken, Task<TResult>> operation,
         CancellationToken cancellationToken = default
     )
     {
+        ArgumentNullException.ThrowIfNull(lockKeys);
+        ArgumentNullException.ThrowIfNull(operation);
+
+        if (lockKeys.Count == 0)
+            throw new ArgumentException(
+                "At least one lock key must be provided.",
+                nameof(lockKeys)
+            );
+
+        var orderedKeys = lockKeys.Select(ToStableLong).Distinct().Order().ToArray();
+
         var strategy = dbContext.Database.CreateExecutionStrategy();
 
         var attempt = 0;
@@ -29,7 +55,8 @@ public sealed partial class UnitOfWork
                     cancellationToken
                 );
 
-                await AcquireLockAsync(ToStableLong(lockKey), cancellationToken);
+                foreach (var key in orderedKeys)
+                    await AcquireLockAsync(key, cancellationToken);
 
                 var operationResult = await operation(cancellationToken);
 
@@ -45,39 +72,24 @@ public sealed partial class UnitOfWork
         return result;
     }
 
+    /// <inheritdoc />
     public async Task ExecuteWithLockAsync(
-        Guid lockKey,
+        IReadOnlyCollection<Guid> lockKeys,
         Func<CancellationToken, Task> operation,
         CancellationToken cancellationToken = default
     )
     {
-        var strategy = dbContext.Database.CreateExecutionStrategy();
+        ArgumentNullException.ThrowIfNull(operation);
 
-        var attempt = 0;
-        await strategy.ExecuteAsync(
-            async (cancellationToken) =>
+        await ExecuteWithLockAsync(
+            lockKeys,
+            async cancellationToken =>
             {
-                // Stryker disable once all: see docs/tooling/stryker.md, section "5. UnitOfWork Retry ChangeTracker Clear"
-                if (attempt++ > 0)
-                    dbContext.ChangeTracker.Clear();
-
-                _pendingNotifications.Clear();
-
-                await using var transaction = await dbContext.Database.BeginTransactionAsync(
-                    cancellationToken
-                );
-
-                await AcquireLockAsync(ToStableLong(lockKey), cancellationToken);
-
                 await operation(cancellationToken);
-
-                await transaction.CommitAsync(cancellationToken);
+                return true;
             },
             cancellationToken
         );
-
-        foreach (var notification in _pendingNotifications)
-            await publisher.Publish(notification, cancellationToken);
     }
 
     private Task<int> AcquireLockAsync(long key, CancellationToken cancellationToken) =>
