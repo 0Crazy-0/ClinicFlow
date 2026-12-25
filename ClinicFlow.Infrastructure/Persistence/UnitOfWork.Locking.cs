@@ -1,3 +1,4 @@
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 
 namespace ClinicFlow.Infrastructure.Persistence;
@@ -86,7 +87,7 @@ public sealed partial class UnitOfWork
             async cancellationToken =>
             {
                 await operation(cancellationToken);
-                return true;
+                return Unit.Value;
             },
             cancellationToken
         );
