@@ -120,6 +120,43 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
     }
 
     [Fact]
+    public async Task GetUserIdByIdAsync_ShouldReturnUserId_WhenExists()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateSelf(patient.Id, user.Id, _fakeTime.GetUtcNow());
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetUserIdByIdAsync(
+            membership.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().Be(user.Id);
+    }
+
+    [Fact]
+    public async Task GetUserIdByIdAsync_ShouldReturnNull_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.GetUserIdByIdAsync(
+            nonExistentId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
     public async Task GetActiveSelfMembershipByUserIdAsync_ShouldReturnMembership_WhenExistsAndActive()
     {
         // Arrange
