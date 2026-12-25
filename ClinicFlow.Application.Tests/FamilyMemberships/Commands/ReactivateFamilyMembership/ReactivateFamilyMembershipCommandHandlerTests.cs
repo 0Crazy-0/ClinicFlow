@@ -182,6 +182,66 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDisappearsInsideLock()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+        var command = new ReactivateFamilyMembershipCommand(membership.Id, Guid.CreateVersion7());
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((FamilyMembership?)null);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        var exceptionAssertion = await act.Should()
+            .ThrowAsync<EntityNotFoundException>()
+            .WithMessage(DomainErrors.General.NotFound);
+        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
+
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _userRepositoryMock.Verify(
+            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasActiveSelfMembershipByUserIdAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.CountActiveFamilyMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    membership.UserId,
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenInitiatorDoesNotExist()
     {
         // Arrange
