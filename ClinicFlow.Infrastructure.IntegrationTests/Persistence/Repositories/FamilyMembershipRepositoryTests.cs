@@ -439,6 +439,382 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
     }
 
     [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnLegalAuthority_WhenMembershipIsActive()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().Be(LegalAuthorityType.Parent);
+    }
+
+    [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnLegalAuthority_WhenMembershipIsSuspended()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().Be(LegalAuthorityType.Parent);
+    }
+
+    [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnNull_WhenUserIdDoesNotMatch()
+    {
+        // Arrange
+        var ownerUser = await CreateUserAsync();
+        var otherUser = await CreateUserAsync();
+
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            ownerUser.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            otherUser.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnNull_WhenPatientIdDoesNotMatch()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var otherPatient = await CreatePatientAsync();
+
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            user.Id,
+            otherPatient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnNull_WhenMembershipIsTerminated()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Revoke(
+            user.Id,
+            patientHasOwnSelfMembership: true,
+            hasUpcomingAppointmentRequiringGuardianForMinor: false,
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GetActiveOrSuspendedLegalAuthorityAsync_ShouldReturnNull_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentUserId = Guid.CreateVersion7();
+        var nonExistentPatientId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
+            nonExistentUserId,
+            nonExistentPatientId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnTrue_WhenMembershipIsSuspended()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnFalse_WhenUserIdDoesNotMatch()
+    {
+        // Arrange
+        var ownerUser = await CreateUserAsync();
+        var otherUser = await CreateUserAsync();
+
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            ownerUser.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            otherUser.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnFalse_WhenPatientIdDoesNotMatch()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+
+        var otherPatient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            user.Id,
+            otherPatient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnFalse_WhenMembershipIsActive()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnFalse_WhenMembershipIsTerminated()
+    {
+        // Arrange
+        var user = await CreateUserAsync();
+        var patient = await CreatePatientAsync();
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Revoke(
+            user.Id,
+            patientHasOwnSelfMembership: true,
+            hasUpcomingAppointmentRequiringGuardianForMinor: false,
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            user.Id,
+            patient.Id,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task HasSuspendedMembershipAsync_ShouldReturnFalse_WhenDoesNotExist()
+    {
+        // Arrange
+        var nonExistentUserId = Guid.CreateVersion7();
+        var nonExistentPatientId = Guid.CreateVersion7();
+
+        // Act
+        var result = await _sut.HasSuspendedMembershipAsync(
+            nonExistentUserId,
+            nonExistentPatientId,
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        result.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task HasActiveSelfMembershipByUserIdAsync_ShouldReturnTrue_WhenActiveSelfMembershipExists()
     {
         // Arrange
