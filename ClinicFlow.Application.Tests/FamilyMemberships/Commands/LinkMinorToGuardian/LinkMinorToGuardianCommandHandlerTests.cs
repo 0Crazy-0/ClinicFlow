@@ -417,6 +417,101 @@ public class LinkMinorToGuardianCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldThrowBusinessRuleValidationException_WhenMinorHasSuspendedMembership()
+    {
+        // Arrange
+        var minorPatient = CreateMinorPatient();
+        var guardianPatient = CreateGuardianPatient();
+        var guardianUserId = Guid.CreateVersion7();
+        var guardianSelfMembership = CreateGuardianSelfMembership(
+            guardianPatient.Id,
+            guardianUserId
+        );
+
+        var command = CreateCommand(minorPatient.Id, guardianUserId);
+
+        _patientRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MinorPatientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(minorPatient);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetActiveSelfMembershipByUserIdAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(guardianSelfMembership);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetByIdAsync(guardianSelfMembership.PatientId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(guardianPatient);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.CountActiveFamilyMembersAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(1);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasActiveMembershipAsync(
+                    command.GuardianUserId,
+                    command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipAsync(
+                    command.GuardianUserId,
+                    command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<BusinessRuleValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.Suspended);
+
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasSuspendedMembershipAsync(
+                    command.GuardianUserId,
+                    command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.CreateAsync(It.IsAny<FamilyMembership>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ShouldThrowDomainValidationException_WhenMaxActiveFamilyMembersExceeded()
     {
         // Arrange

@@ -78,6 +78,17 @@ public sealed class LinkMinorToGuardianCommandHandler(
                         DomainErrors.FamilyMembership.PatientAlreadyHasActiveMembership
                     );
 
+                if (
+                    await familyMembershipRepository.HasSuspendedMembershipAsync(
+                        request.GuardianUserId,
+                        request.MinorPatientId,
+                        cancellationToken
+                    )
+                )
+                    throw new BusinessRuleValidationException(
+                        DomainErrors.FamilyMembership.Suspended
+                    );
+
                 var membership = MinorFamilyLinkService.Link(
                     minorPatient,
                     new MinorFamilyLinkArgs

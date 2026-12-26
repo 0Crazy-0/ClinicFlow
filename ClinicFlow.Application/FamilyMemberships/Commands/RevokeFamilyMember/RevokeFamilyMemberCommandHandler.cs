@@ -17,22 +17,36 @@ public sealed class RevokeFamilyMemberCommandHandler(
     /// <inheritdoc />
     public async Task Handle(RevokeFamilyMemberCommand request, CancellationToken cancellationToken)
     {
-        // The membership is loaded again inside the lock attempt because the unit of work
-        // detaches tracked entities before replaying a retried attempt. Mutating an instance
-        // captured here would persist nothing when the execution strategy retries.
-        var patientId = (
-            await familyMembershipRepository.GetByIdAsync(request.MembershipId, cancellationToken)
+        var memberUserId = await familyMembershipRepository.GetUserIdByIdAsync(
+            request.MembershipId,
+            cancellationToken
+        )
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(FamilyMembership),
                 request.MembershipId
-            )
-        ).PatientId;
+            );
 
+        var patientId = await familyMembershipRepository.GetPatientIdByIdAsync(
+            request.MembershipId,
+            cancellationToken
+        )
+            ?? throw new EntityNotFoundException(
+                DomainErrors.General.NotFound,
+                nameof(FamilyMembership),
+                request.MembershipId
+            );
+
+        // Locks on both the member account and the patient so revocation serializes against
+        // account-level flows (suspend, reactivate, deactivate, link) and patient-level flows
+        // (scheduling appointments requiring a guardian, portal account provisioning).
         await unitOfWork.ExecuteWithLockAsync(
-            patientId,
+            [memberUserId, patientId],
             async cancellationToken =>
             {
+                // The membership is loaded inside the lock attempt because the unit of work
+                // detaches tracked entities before replaying a retried attempt. Mutating an instance
+                // captured here would persist nothing when the execution strategy retries.
                 var target = await familyMembershipRepository.GetByIdAsync(
                     request.MembershipId,
                     cancellationToken

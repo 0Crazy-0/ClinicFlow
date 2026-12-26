@@ -1,4 +1,5 @@
 using ClinicFlow.Domain.Entities;
+using ClinicFlow.Domain.Enums;
 
 namespace ClinicFlow.Domain.Interfaces.Repositories;
 
@@ -12,6 +13,8 @@ public interface IFamilyMembershipRepository
         CancellationToken cancellationToken = default
     );
     Task<FamilyMembership?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Guid?> GetUserIdByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Guid?> GetPatientIdByIdAsync(Guid id, CancellationToken cancellationToken = default);
     Task<FamilyMembership?> GetActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
@@ -21,6 +24,27 @@ public interface IFamilyMembershipRepository
         CancellationToken cancellationToken = default
     );
     Task<FamilyMembership?> GetActiveMembershipAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Retrieves the legal authority held by a user account through an active or suspended membership over a patient profile.
+    /// </summary>
+    /// <returns>
+    /// The legal authority of the membership, or <c>null</c> if no active or suspended membership exists between the user and the patient.
+    /// </returns>
+    Task<LegalAuthorityType?> GetActiveOrSuspendedLegalAuthorityAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Checks if a suspended membership exists between a specific user account and patient profile.
+    /// </summary>
+    Task<bool> HasSuspendedMembershipAsync(
         Guid userId,
         Guid patientId,
         CancellationToken cancellationToken = default

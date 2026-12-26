@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Domain.Events.FamilyMemberships;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using Microsoft.Extensions.Time.Testing;
@@ -1491,6 +1492,31 @@ public class FamilyMembershipTests
     }
 
     [Fact]
+    public void Revoke_ShouldThrowException_WhenStatusIsSuspended()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var revokeTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        // Act
+        var act = () =>
+            membership.Revoke(
+                requesterUserId: membership.UserId,
+                patientHasOwnSelfMembership: true,
+                hasUpcomingAppointmentRequiringGuardianForMinor: false,
+                referenceTime: revokeTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.Suspended);
+    }
+
+    [Fact]
     public void Revoke_ShouldThrowException_WhenRequesterIsNotMembershipOwner()
     {
         // Arrange
@@ -1769,6 +1795,25 @@ public class FamilyMembershipTests
         act.Should()
             .Throw<DomainValidationException>()
             .WithMessage(DomainErrors.FamilyMembership.CannotLeaveSelf);
+    }
+
+    [Fact]
+    public void Leave_ShouldThrowException_WhenStatusIsSuspended()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        // Act
+        var act = () => membership.Leave(FamilyMembership.MinimumAgeToLeave, actionTime);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.Suspended);
     }
 
     [Fact]
@@ -2624,6 +2669,442 @@ public class FamilyMembershipTests
             .WithMessage(DomainErrors.MedicalRecordConsentGrant.RecipientCannotBeSelf);
     }
 
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Receptionist)]
+    public void Suspend_ShouldTransitionToSuspendedAndEmitEvent_WhenInitiatorIsStaff(
+        UserRole initiatorRole
+    )
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+        var initiatorUserId = Guid.CreateVersion7();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var referenceTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        // Act
+        membership.Suspend(initiatorUserId, initiatorRole, "Court order", referenceTime);
+
+        // Assert
+        membership.Status.Should().Be(FamilyMembershipStatus.Suspended);
+        membership.SuspendedAt.Should().Be(referenceTime);
+        membership.SuspendedByUserId.Should().Be(initiatorUserId);
+        membership.SuspensionReason.Should().Be("Court order");
+        membership.DomainEvents.OfType<FamilyMembershipSuspendedEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Suspend_ShouldSuspendMembership_WhenReasonLengthIsMaxLength()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+        var initiatorUserId = Guid.CreateVersion7();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var referenceTime = _fakeTime.GetUtcNow().UtcDateTime;
+        var reason = new string('a', FamilyMembership.MaxSuspensionReasonLength);
+
+        // Act
+        membership.Suspend(initiatorUserId, UserRole.Admin, reason, referenceTime);
+
+        // Assert
+        membership.Status.Should().Be(FamilyMembershipStatus.Suspended);
+        membership.SuspendedAt.Should().Be(referenceTime);
+        membership.SuspendedByUserId.Should().Be(initiatorUserId);
+        membership.SuspensionReason.Should().Be(reason);
+        membership.DomainEvents.OfType<FamilyMembershipSuspendedEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenInitiatorUserIdIsEmpty()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.Empty,
+                UserRole.Admin,
+                "Court order",
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenInitiatorRoleIsInvalid()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                (UserRole)999,
+                "Court order",
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.InvalidEnumValue);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void Suspend_ShouldThrowException_WhenReasonIsEmpty(string? reason)
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                reason!,
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenReferenceTimeIsDefault()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(Guid.CreateVersion7(), UserRole.Admin, "Court order", default);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Patient)]
+    [InlineData(UserRole.Doctor)]
+    public void Suspend_ShouldThrowException_WhenInitiatorRoleIsUnauthorized(UserRole initiatorRole)
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                initiatorRole,
+                "Court order",
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.UnauthorizedSuspensionChange);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenRoleIsSelf()
+    {
+        // Arrange
+        var membership = FamilyMembership.CreateSelf(
+            Guid.CreateVersion7(),
+            Guid.CreateVersion7(),
+            _fakeTime.GetUtcNow().UtcDateTime
+        );
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                "Court order",
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.CannotSuspendSelf);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenStatusIsAlreadySuspended()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                "Court order",
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.Suspended);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenStatusIsAlreadyRevoked()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var actionTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        membership.Revoke(
+            requesterUserId: membership.UserId,
+            patientHasOwnSelfMembership: true,
+            hasUpcomingAppointmentRequiringGuardianForMinor: false,
+            referenceTime: actionTime
+        );
+
+        // Act
+        var act = () =>
+            membership.Suspend(Guid.CreateVersion7(), UserRole.Admin, "Court order", actionTime);
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.AlreadyTerminated);
+    }
+
+    [Fact]
+    public void Suspend_ShouldThrowException_WhenReasonExceedsMaxLength()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+        var reason = new string('a', FamilyMembership.MaxSuspensionReasonLength + 1);
+
+        // Act
+        var act = () =>
+            membership.Suspend(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                reason,
+                _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueTooLong);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Receptionist)]
+    public void Reactivate_ShouldReturnToActiveAndEmitEvent_WhenInitiatorIsStaff(
+        UserRole initiatorRole
+    )
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+        var initiatorUserId = Guid.CreateVersion7();
+
+        _fakeTime.Advance(TimeSpan.FromDays(1));
+
+        var referenceTime = _fakeTime.GetUtcNow().UtcDateTime;
+
+        // Act
+        membership.Reactivate(
+            initiatorUserId,
+            initiatorRole,
+            memberHasActiveSelfMembership: true,
+            activeFamilyMemberCount: FamilyMembership.MaxActiveFamilyMembers - 1,
+            referenceTime: referenceTime
+        );
+
+        // Assert
+        membership.Status.Should().Be(FamilyMembershipStatus.Active);
+        membership.DomainEvents.OfType<FamilyMembershipReactivatedEvent>().Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenInitiatorUserIdIsEmpty()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.Empty,
+                UserRole.Admin,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: 0,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenInitiatorRoleIsInvalid()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                (UserRole)999,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: 0,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.InvalidEnumValue);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenReferenceTimeIsDefault()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: 0,
+                referenceTime: default
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.Validation.ValueRequired);
+    }
+
+    [Theory]
+    [InlineData(UserRole.Patient)]
+    [InlineData(UserRole.Doctor)]
+    public void Reactivate_ShouldThrowException_WhenInitiatorRoleIsUnauthorized(
+        UserRole initiatorRole
+    )
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                initiatorRole,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: 0,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.UnauthorizedSuspensionChange);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenStatusIsNotSuspended()
+    {
+        // Arrange
+        var membership = CreateRestrictedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: 0,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.NotSuspended);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenMemberHasNoActiveSelfMembership()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                memberHasActiveSelfMembership: false,
+                activeFamilyMemberCount: 0,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.CannotReactivateWithoutOwnerSelf);
+    }
+
+    [Fact]
+    public void Reactivate_ShouldThrowException_WhenMaxActiveFamilyMembersReached()
+    {
+        // Arrange
+        var membership = CreateSuspendedMembership();
+
+        // Act
+        var act = () =>
+            membership.Reactivate(
+                Guid.CreateVersion7(),
+                UserRole.Admin,
+                memberHasActiveSelfMembership: true,
+                activeFamilyMemberCount: FamilyMembership.MaxActiveFamilyMembers,
+                referenceTime: _fakeTime.GetUtcNow().UtcDateTime
+            );
+
+        // Assert
+        act.Should()
+            .Throw<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.MaxActiveFamilyMembersExceeded);
+    }
+
     private FamilyMembership CreateParentMembershipForMinor(Guid userId) =>
         FamilyMembership.CreateMinorFamilyMember(
             Guid.CreateVersion7(),
@@ -2643,4 +3124,16 @@ public class FamilyMembershipTests
             FamilyMembership.MinimumAdultAge,
             _fakeTime.GetUtcNow().UtcDateTime
         );
+
+    private FamilyMembership CreateSuspendedMembership()
+    {
+        var membership = CreateRestrictedMembership();
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().UtcDateTime
+        );
+        return membership;
+    }
 }

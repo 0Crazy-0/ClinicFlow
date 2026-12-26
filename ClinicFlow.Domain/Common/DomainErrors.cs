@@ -234,6 +234,13 @@ public static class DomainErrors
             "FAMILY_MEMBERSHIP_MINOR_REQUIRES_LEGAL_AUTHORITY";
         public const string PatientMustBeMinor = "FAMILY_MEMBERSHIP_PATIENT_MUST_BE_MINOR";
         public const string PatientMustBeAdult = "FAMILY_MEMBERSHIP_PATIENT_MUST_BE_ADULT";
+        public const string Suspended = "FAMILY_MEMBERSHIP_SUSPENDED";
+        public const string NotSuspended = "FAMILY_MEMBERSHIP_NOT_SUSPENDED";
+        public const string CannotSuspendSelf = "CANNOT_SUSPEND_SELF_MEMBERSHIP";
+        public const string UnauthorizedSuspensionChange =
+            "FAMILY_MEMBERSHIP_UNAUTHORIZED_SUSPENSION_CHANGE";
+        public const string CannotReactivateWithoutOwnerSelf =
+            "FAMILY_MEMBERSHIP_CANNOT_REACTIVATE_WITHOUT_OWNER_SELF";
     }
 
     public static class AppointmentConsentGrant

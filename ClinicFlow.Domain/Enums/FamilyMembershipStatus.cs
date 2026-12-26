@@ -6,4 +6,5 @@ public enum FamilyMembershipStatus
     Revoked,
     Left,
     Closed,
+    Suspended,
 }

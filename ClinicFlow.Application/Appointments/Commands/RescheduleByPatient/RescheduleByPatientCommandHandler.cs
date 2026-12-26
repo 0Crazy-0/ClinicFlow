@@ -131,11 +131,13 @@ public sealed class RescheduleByPatientCommandHandler(
                         DomainErrors.Patient.UnauthorizedAccess
                     );
 
-                var creatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    appointment.ScheduledByUserId,
-                    appointment.PatientId,
-                    cancellationToken
-                );
+                // A suspended tutor keeps the protection over the appointments they booked.
+                var creatorLegalAuthority =
+                    await familyMembershipRepository.GetActiveOrSuspendedLegalAuthorityAsync(
+                        appointment.ScheduledByUserId,
+                        appointment.PatientId,
+                        cancellationToken
+                    );
 
                 var referenceTime = timeProvider.GetUtcNow();
 
@@ -170,7 +172,7 @@ public sealed class RescheduleByPatientCommandHandler(
                         Penalties = penalties,
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
-                        CreatorLegalAuthority = creatorMembership?.LegalAuthority,
+                        CreatorLegalAuthority = creatorLegalAuthority,
                         ReferenceTime = referenceTime,
                         AuthorizedCategories = authorizedCategories,
                         AuthorizedAppointmentIds = authorizedAppointmentIds,
