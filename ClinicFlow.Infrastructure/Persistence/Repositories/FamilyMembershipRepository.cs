@@ -37,6 +37,16 @@ public sealed class FamilyMembershipRepository(ApplicationDbContext dbContext)
             .Select(m => (Guid?)m.UserId)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<Guid?> GetPatientIdByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .FamilyMemberships.AsNoTracking()
+            .Where(m => m.Id == id)
+            .Select(m => (Guid?)m.PatientId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<FamilyMembership?> GetActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
