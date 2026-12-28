@@ -235,6 +235,8 @@ public static class DomainErrors
         public const string PatientMustBeMinor = "FAMILY_MEMBERSHIP_PATIENT_MUST_BE_MINOR";
         public const string PatientMustBeAdult = "FAMILY_MEMBERSHIP_PATIENT_MUST_BE_ADULT";
         public const string Suspended = "FAMILY_MEMBERSHIP_SUSPENDED";
+        public const string SuspendedDuplicateCandidate =
+            "FAMILY_MEMBERSHIP_SUSPENDED_DUPLICATE_CANDIDATE";
         public const string NotSuspended = "FAMILY_MEMBERSHIP_NOT_SUSPENDED";
         public const string CannotSuspendSelf = "CANNOT_SUSPEND_SELF_MEMBERSHIP";
         public const string UnauthorizedSuspensionChange =
