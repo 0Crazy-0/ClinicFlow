@@ -118,6 +118,25 @@ public sealed class FamilyMembershipRepository(ApplicationDbContext dbContext)
             cancellationToken
         );
 
+    /// <inheritdoc />
+    public async Task<bool> HasSuspendedMembershipWithAnyPatientAsync(
+        Guid guardianUserId,
+        IReadOnlyCollection<Guid> patientIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (patientIds.Count == 0)
+            return false;
+
+        return await dbContext.FamilyMemberships.AnyAsync(
+            m =>
+                m.UserId == guardianUserId
+                && m.Status == FamilyMembershipStatus.Suspended
+                && patientIds.Contains(m.PatientId),
+            cancellationToken
+        );
+    }
+
     public async Task<bool> HasActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default

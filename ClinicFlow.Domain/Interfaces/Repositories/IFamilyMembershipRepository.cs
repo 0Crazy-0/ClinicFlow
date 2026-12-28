@@ -50,6 +50,21 @@ public interface IFamilyMembershipRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    /// Checks if a suspended membership exists between a specific user account and any of the specified patient profiles.
+    /// </summary>
+    /// <remarks>
+    ///  Callers treat a match as a hard block regardless of any duplicate override reason. Allowing an override on the same
+    ///  reception flow would let a suspended guardian regain access through a newly created duplicate record.
+    ///  Rare legitimate cases, such as twins sharing a birth date and similar name, must be resolved outside the
+    ///  standard reception registration flow.
+    /// </remarks>
+    Task<bool> HasSuspendedMembershipWithAnyPatientAsync(
+        Guid guardianUserId,
+        IReadOnlyCollection<Guid> patientIds,
+        CancellationToken cancellationToken = default
+    );
+
     Task<bool> HasActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
