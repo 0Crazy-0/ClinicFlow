@@ -518,17 +518,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateActiveMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
@@ -547,24 +538,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
@@ -585,17 +560,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         var otherUser = await CreateUserAsync();
 
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            ownerUser.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateActiveMinorMembershipAsync(ownerUser, patient);
 
         // Act
         var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
@@ -616,17 +582,7 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         var patient = await CreatePatientAsync();
         var otherPatient = await CreatePatientAsync();
 
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateActiveMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
@@ -645,24 +601,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Revoke(
-            user.Id,
-            patientHasOwnSelfMembership: true,
-            hasUpcomingAppointmentRequiringGuardianForMinor: false,
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateRevokedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.GetActiveOrSuspendedLegalAuthorityAsync(
@@ -699,24 +639,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipAsync(
@@ -737,24 +661,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         var otherUser = await CreateUserAsync();
 
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            ownerUser.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(ownerUser, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipAsync(
@@ -773,26 +681,9 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-
         var otherPatient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipAsync(
@@ -811,17 +702,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateActiveMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipAsync(
@@ -840,24 +722,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Revoke(
-            user.Id,
-            patientHasOwnSelfMembership: true,
-            hasUpcomingAppointmentRequiringGuardianForMinor: false,
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateRevokedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipAsync(
@@ -894,24 +760,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipWithAnyPatientAsync(
@@ -950,24 +800,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         var otherUser = await CreateUserAsync();
 
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            ownerUser.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(ownerUser, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipWithAnyPatientAsync(
@@ -986,17 +820,8 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
 
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateActiveMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipWithAnyPatientAsync(
@@ -1015,27 +840,9 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         // Arrange
         var user = await CreateUserAsync();
         var patient = await CreatePatientAsync();
-
         var otherPatient = await CreatePatientAsync();
 
-        var membership = FamilyMembership.CreateMinorFamilyMember(
-            patient.Id,
-            user.Id,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent,
-            FamilyMembership.MinimumAdultAge - 1,
-            _fakeTime.GetUtcNow()
-        );
-
-        membership.Suspend(
-            Guid.CreateVersion7(),
-            UserRole.Admin,
-            "Court order",
-            _fakeTime.GetUtcNow().AddHours(1)
-        );
-
-        Context.FamilyMemberships.Add(membership);
-        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        await CreateSuspendedMinorMembershipAsync(user, patient);
 
         // Act
         var result = await _sut.HasSuspendedMembershipWithAnyPatientAsync(
@@ -1565,5 +1372,79 @@ public class FamilyMembershipRepositoryTests(PostgresFixture fixture) : IAsyncLi
         await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         return patient;
+    }
+
+    private async Task<FamilyMembership> CreateActiveMinorMembershipAsync(
+        User user,
+        Patient patient
+    )
+    {
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return membership;
+    }
+
+    private async Task<FamilyMembership> CreateSuspendedMinorMembershipAsync(
+        User user,
+        Patient patient
+    )
+    {
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Suspend(
+            Guid.CreateVersion7(),
+            UserRole.Admin,
+            "Court order",
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return membership;
+    }
+
+    private async Task<FamilyMembership> CreateRevokedMinorMembershipAsync(
+        User user,
+        Patient patient
+    )
+    {
+        var membership = FamilyMembership.CreateMinorFamilyMember(
+            patient.Id,
+            user.Id,
+            PatientRelationship.Parent,
+            LegalAuthorityType.Parent,
+            FamilyMembership.MinimumAdultAge - 1,
+            _fakeTime.GetUtcNow()
+        );
+
+        membership.Revoke(
+            user.Id,
+            patientHasOwnSelfMembership: true,
+            hasUpcomingAppointmentRequiringGuardianForMinor: false,
+            _fakeTime.GetUtcNow().AddHours(1)
+        );
+
+        Context.FamilyMemberships.Add(membership);
+        await Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        return membership;
     }
 }
