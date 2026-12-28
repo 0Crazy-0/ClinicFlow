@@ -7,7 +7,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -18,12 +17,7 @@ public class RescheduleByStaffCommandHandlerTests
 {
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
-    private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
-    private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
-    private readonly Mock<IAppointmentTypeDefinitionRepository> _appointmentTypeRepositoryMock =
-        new();
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
-    private readonly Mock<IRegionalSchedulingService> _regionalSchedulingServiceMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly RescheduleByStaffCommandHandler _sut;
 
@@ -31,11 +25,7 @@ public class RescheduleByStaffCommandHandlerTests
     {
         _sut = new RescheduleByStaffCommandHandler(
             _appointmentRepositoryMock.Object,
-            _patientRepositoryMock.Object,
-            _doctorRepositoryMock.Object,
-            _appointmentTypeRepositoryMock.Object,
             _scheduleRepositoryMock.Object,
-            _regionalSchedulingServiceMock.Object,
             _fakeTime,
             _unitOfWorkMock.Object
         );
@@ -87,20 +77,6 @@ public class RescheduleByStaffCommandHandlerTests
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _appointmentTypeRepositoryMock
-            .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(appointmentType);
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
         _scheduleRepositoryMock
             .Setup(r =>
                 r.GetActiveByDoctorAndDayAsync(
@@ -160,119 +136,6 @@ public class RescheduleByStaffCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenPatientNotFound()
-    {
-        // Arrange
-        var command = new RescheduleByStaffCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10, 0),
-            new TimeOnly(11, 0)
-        );
-
-        var appointment = CreateAppointment();
-
-        _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Patient?)null);
-
-        // Act
-        var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(Patient));
-
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorNotFound()
-    {
-        // Arrange
-        var command = new RescheduleByStaffCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10, 0),
-            new TimeOnly(11, 0)
-        );
-
-        var appointment = CreateAppointment();
-        var targetPatient = CreatePatient();
-
-        _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Doctor?)null);
-
-        // Act
-        var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(Doctor));
-
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentTypeNotFound()
-    {
-        // Arrange
-        var command = new RescheduleByStaffCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10, 0),
-            new TimeOnly(11, 0)
-        );
-
-        var appointment = CreateAppointment();
-        var targetPatient = CreatePatient();
-        var doctor = CreateDoctor();
-
-        _appointmentRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _appointmentTypeRepositoryMock
-            .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync((AppointmentTypeDefinition?)null);
-
-        // Act
-        var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(AppointmentTypeDefinition));
-
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
     public async Task Handle_ShouldThrowAppointmentConflictException_WhenConflictExists()
     {
         // Arrange
@@ -299,17 +162,6 @@ public class RescheduleByStaffCommandHandlerTests
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _appointmentTypeRepositoryMock
-            .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(appointmentType);
         _appointmentRepositoryMock
             .Setup(r =>
                 r.HasConflictAsync(
@@ -376,17 +228,6 @@ public class RescheduleByStaffCommandHandlerTests
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.PatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(appointment.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _appointmentTypeRepositoryMock
-            .Setup(r =>
-                r.GetByIdAsync(appointment.AppointmentTypeId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(appointmentType);
         _scheduleRepositoryMock
             .Setup(r =>
                 r.GetActiveByDoctorAndDayAsync(

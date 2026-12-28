@@ -7,7 +7,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -24,7 +23,6 @@ public class ScheduleByDoctorCommandHandlerTests
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
-    private readonly Mock<IRegionalSchedulingService> _regionalSchedulingServiceMock = new();
     private readonly ScheduleByDoctorCommandHandler _sut;
 
     public ScheduleByDoctorCommandHandlerTests()
@@ -35,7 +33,6 @@ public class ScheduleByDoctorCommandHandlerTests
             _appointmentTypeRepositoryMock.Object,
             _scheduleRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
-            _regionalSchedulingServiceMock.Object,
             _fakeTime,
             _unitOfWorkMock.Object
         );
@@ -104,15 +101,6 @@ public class ScheduleByDoctorCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
-        _regionalSchedulingServiceMock
-            .Setup(x =>
-                x.EnforceSchedulingRegulations(
-                    It.IsAny<Doctor>(),
-                    It.IsAny<Patient>(),
-                    It.IsAny<AppointmentTypeDefinition>()
-                )
-            )
-            .Returns(SchedulingClearance.Granted());
 
         Appointment? capturedAppointment = null;
         _appointmentRepositoryMock
@@ -194,15 +182,6 @@ public class ScheduleByDoctorCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
-        _regionalSchedulingServiceMock
-            .Setup(x =>
-                x.EnforceSchedulingRegulations(
-                    It.IsAny<Doctor>(),
-                    It.IsAny<Patient>(),
-                    It.IsAny<AppointmentTypeDefinition>()
-                )
-            )
-            .Returns(SchedulingClearance.Granted());
 
         // Act
         await _sut.Handle(command, TestContext.Current.CancellationToken);

@@ -5,7 +5,6 @@ using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.Services;
 using ClinicFlow.Domain.Services.Args.Rescheduling;
 using ClinicFlow.Domain.Services.Contexts.Rescheduling;
@@ -20,13 +19,11 @@ namespace ClinicFlow.Application.Appointments.Commands.RescheduleByPatient;
 public sealed class RescheduleByPatientCommandHandler(
     IAppointmentRepository appointmentRepository,
     IPatientRepository patientRepository,
-    IDoctorRepository doctorRepository,
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IScheduleRepository scheduleRepository,
     IPatientPenaltyRepository penaltyRepository,
     IFamilyMembershipRepository familyMembershipRepository,
     IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
-    IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RescheduleByPatientCommand>
@@ -55,16 +52,6 @@ public sealed class RescheduleByPatientCommandHandler(
                 DomainErrors.General.NotFound,
                 nameof(Patient),
                 appointment.PatientId
-            );
-
-        var targetDoctor = await doctorRepository.GetByIdAsync(
-            appointment.DoctorId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(Doctor),
-                appointment.DoctorId
             );
 
         var appointmentType = await appointmentTypeRepository.GetByIdAsync(
@@ -115,12 +102,6 @@ public sealed class RescheduleByPatientCommandHandler(
                         request.NewDate.ToDateTime(newTimeRange.Start)
                     );
                 }
-
-                var clearance = regionalSchedulingService.EnforceSchedulingRegulations(
-                    targetDoctor,
-                    targetPatient,
-                    appointmentType
-                );
 
                 var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
                     request.InitiatorUserId,
@@ -177,8 +158,7 @@ public sealed class RescheduleByPatientCommandHandler(
                         AuthorizedCategories = authorizedCategories,
                         AuthorizedAppointmentIds = authorizedAppointmentIds,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
-                    },
-                    clearance
+                    }
                 );
 
                 await unitOfWork.SaveChangesAsync(cancellationToken);

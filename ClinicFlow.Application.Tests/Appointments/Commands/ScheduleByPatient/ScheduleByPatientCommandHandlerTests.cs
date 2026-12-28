@@ -8,7 +8,6 @@ using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -21,8 +20,6 @@ public class ScheduleByPatientCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IAppointmentTypeDefinitionRepository> _appointmentTypeRepositoryMock =
         new();
-    private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
-    private readonly Mock<IRegionalSchedulingService> _regionalSchedulingServiceMock = new();
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
@@ -51,12 +48,10 @@ public class ScheduleByPatientCommandHandlerTests
         _sut = new ScheduleByPatientCommandHandler(
             _penaltyRepositoryMock.Object,
             _patientRepositoryMock.Object,
-            _doctorRepositoryMock.Object,
             _appointmentTypeRepositoryMock.Object,
             _scheduleRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
-            _regionalSchedulingServiceMock.Object,
             _fakeTime,
             _unitOfWorkMock.Object
         );
@@ -108,12 +103,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -222,12 +211,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -335,74 +318,6 @@ public class ScheduleByPatientCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorNotFound()
-    {
-        // Arrange
-        var command = new ScheduleByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10, 0),
-            new TimeOnly(11, 0)
-        );
-
-        var targetPatient = CreateTargetPatient();
-        var initiatorPatient = CreateTargetPatient();
-
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(targetPatient);
-
-        _familyMembershipRepositoryMock
-            .Setup(r =>
-                r.GetActiveSelfMembershipByUserIdAsync(
-                    command.InitiatorUserId,
-                    It.IsAny<CancellationToken>()
-                )
-            )
-            .ReturnsAsync(
-                FamilyMembership.CreateSelf(
-                    initiatorPatient.Id,
-                    command.InitiatorUserId,
-                    _fakeTime.GetUtcNow().UtcDateTime
-                )
-            );
-        _patientRepositoryMock
-            .Setup(r => r.GetByIdAsync(initiatorPatient.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiatorPatient);
-
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Doctor?)null);
-
-        // Act
-        var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(Doctor));
-
-        _unitOfWorkMock.Verify(
-            x =>
-                x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<Func<CancellationToken, Task<Guid>>>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
-        _appointmentRepositoryMock.Verify(
-            r => r.CreateAsync(It.IsAny<Appointment>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentTypeNotFound()
     {
         // Arrange
@@ -448,10 +363,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(initiatorPatient.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(initiatorPatient);
-
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
 
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
@@ -536,9 +447,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(initiatorPatient.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(initiatorPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -612,9 +520,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -726,9 +631,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(initiatorPatient.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(initiatorPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -829,9 +731,6 @@ public class ScheduleByPatientCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
-        _doctorRepositoryMock
-            .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(doctor);
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -870,10 +769,6 @@ public class ScheduleByPatientCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
-
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
 
         _familyMembershipRepositoryMock
             .Setup(r =>

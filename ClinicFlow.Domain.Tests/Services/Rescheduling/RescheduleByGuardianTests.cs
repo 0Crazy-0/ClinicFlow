@@ -55,12 +55,7 @@ public class RescheduleByGuardianTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         appointment.ScheduledDate.Should().Be(args.NewDate);
@@ -104,12 +99,7 @@ public class RescheduleByGuardianTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         appointment.ScheduledDate.Should().Be(args.NewDate);
@@ -154,12 +144,7 @@ public class RescheduleByGuardianTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         appointment.ScheduledDate.Should().Be(args.NewDate);
@@ -203,12 +188,7 @@ public class RescheduleByGuardianTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         appointment.GuardianNotes.Should().Be("original");
@@ -236,12 +216,7 @@ public class RescheduleByGuardianTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByGuardian(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -257,8 +232,7 @@ public class RescheduleByGuardianTests
             AppointmentReschedulingService.RescheduleByGuardian(
                 null!,
                 CreateValidArgs(),
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -273,8 +247,7 @@ public class RescheduleByGuardianTests
             AppointmentReschedulingService.RescheduleByGuardian(
                 CreateAppointment(Guid.CreateVersion7()),
                 null!,
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -292,8 +265,7 @@ public class RescheduleByGuardianTests
                 {
                     NewTimeSlot = null!,
                 },
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -308,8 +280,7 @@ public class RescheduleByGuardianTests
             AppointmentReschedulingService.RescheduleByGuardian(
                 CreateAppointment(Guid.CreateVersion7()),
                 CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
+                null!
             );
 
         // Assert
@@ -327,8 +298,7 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     TargetPatient = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -346,8 +316,7 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     AppointmentType = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -365,8 +334,7 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -384,8 +352,7 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     InitiatorMembership = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -403,30 +370,11 @@ public class RescheduleByGuardianTests
                 CreateValidContext() with
                 {
                     ClinicTimeZone = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
-    }
-
-    [Fact]
-    public void RescheduleByGuardian_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                CreateAppointment(Guid.CreateVersion7()),
-                CreateValidArgs(),
-                CreateValidContext(),
-                null!
-            );
-
-        // Assert
-        act.Should()
-            .Throw<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.Reschedule.MissingClearance);
     }
 
     [Fact]
@@ -469,12 +417,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -507,12 +450,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -544,12 +482,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -583,12 +516,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -620,12 +548,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -690,12 +613,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -756,12 +674,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -811,12 +724,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()
@@ -863,12 +771,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should().Throw<PatientBlockedException>().WithMessage(DomainErrors.Patient.Blocked);
@@ -899,12 +802,7 @@ public class RescheduleByGuardianTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByGuardian(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByGuardian(appointment, args, context);
 
         // Assert
         act.Should()

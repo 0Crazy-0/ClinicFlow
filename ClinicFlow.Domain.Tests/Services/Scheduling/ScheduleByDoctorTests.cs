@@ -28,8 +28,7 @@ public class ScheduleByDoctorTests
                 CreateValidContext() with
                 {
                     AppointmentType = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -40,12 +39,7 @@ public class ScheduleByDoctorTests
     public void ScheduleByDoctor_ShouldThrowArgumentNullException_WhenArgsIsNull()
     {
         // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByDoctor(
-                null!,
-                CreateValidContext(),
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByDoctor(null!, CreateValidContext());
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -61,8 +55,7 @@ public class ScheduleByDoctorTests
                 CreateValidContext() with
                 {
                     InitiatorDoctor = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -79,8 +72,7 @@ public class ScheduleByDoctorTests
                 CreateValidContext() with
                 {
                     TargetPatient = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -97,8 +89,7 @@ public class ScheduleByDoctorTests
                 {
                     RequestedTimeSlot = null!,
                 },
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -115,8 +106,7 @@ public class ScheduleByDoctorTests
                 CreateValidContext() with
                 {
                     ClinicTimeZone = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -133,8 +123,7 @@ public class ScheduleByDoctorTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -145,32 +134,10 @@ public class ScheduleByDoctorTests
     public void ScheduleByDoctor_ShouldThrowArgumentNullException_WhenContextIsNull()
     {
         // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByDoctor(
-                CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByDoctor(CreateValidArgs(), null!);
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
-    }
-
-    [Fact]
-    public void ScheduleByDoctor_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByDoctor(
-                CreateValidArgs(),
-                CreateValidContext(),
-                null!
-            );
-
-        // Assert
-        act.Should()
-            .Throw<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.Scheduling.MissingClearance);
     }
 
     [Fact]
@@ -209,8 +176,7 @@ public class ScheduleByDoctorTests
                     DoctorSchedule = doctorSchedule,
                     ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
                     AppointmentType = appointmentType,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -266,8 +232,7 @@ public class ScheduleByDoctorTests
                     DoctorSchedule = doctorSchedule,
                     ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
                     AppointmentType = appointmentType,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -302,8 +267,7 @@ public class ScheduleByDoctorTests
                     DoctorSchedule = scheduleForDifferentDoctor,
                     ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
                     AppointmentType = appointmentType,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -341,8 +305,7 @@ public class ScheduleByDoctorTests
                 DoctorSchedule = doctorSchedule,
                 ClinicTimeZone = TimeZoneInfo.FindSystemTimeZoneById("America/Los_Angeles"),
                 AppointmentType = appointmentType,
-            },
-            SchedulingClearance.Granted()
+            }
         );
 
         // Assert

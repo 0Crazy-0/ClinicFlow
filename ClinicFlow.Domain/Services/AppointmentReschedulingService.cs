@@ -14,16 +14,12 @@ namespace ClinicFlow.Domain.Services;
 /// <summary>
 /// Orchestrates appointment rescheduling for different actors (Patient, Guardian, Doctor, Staff).
 /// </summary>
-/// <remarks>
-/// All rescheduling requests must be accompanied by a valid scheduling clearance to ensure compliance with regional scheduling regulations.
-/// </remarks>
 public static class AppointmentReschedulingService
 {
     public static void RescheduleByPatient(
         Appointment appointment,
         PatientReschedulingArgs args,
-        PatientReschedulingContext context,
-        SchedulingClearance clearance
+        PatientReschedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(appointment);
@@ -35,9 +31,6 @@ public static class AppointmentReschedulingService
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Reschedule.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.NewDate,
@@ -93,8 +86,7 @@ public static class AppointmentReschedulingService
     public static void RescheduleByGuardian(
         Appointment appointment,
         GuardianReschedulingArgs args,
-        PatientReschedulingContext context,
-        SchedulingClearance clearance
+        PatientReschedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(appointment);
@@ -106,9 +98,6 @@ public static class AppointmentReschedulingService
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Reschedule.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.NewDate,
@@ -168,8 +157,7 @@ public static class AppointmentReschedulingService
     public static void RescheduleByDoctor(
         Appointment appointment,
         DoctorReschedulingArgs args,
-        DoctorReschedulingContext context,
-        SchedulingClearance clearance
+        DoctorReschedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(appointment);
@@ -179,9 +167,6 @@ public static class AppointmentReschedulingService
         ArgumentNullException.ThrowIfNull(context.InitiatorDoctor);
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Reschedule.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.NewDate,
@@ -206,8 +191,7 @@ public static class AppointmentReschedulingService
     public static void RescheduleByStaff(
         Appointment appointment,
         StaffReschedulingArgs args,
-        StaffReschedulingContext context,
-        SchedulingClearance clearance
+        StaffReschedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(appointment);
@@ -216,9 +200,6 @@ public static class AppointmentReschedulingService
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Reschedule.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.NewDate,

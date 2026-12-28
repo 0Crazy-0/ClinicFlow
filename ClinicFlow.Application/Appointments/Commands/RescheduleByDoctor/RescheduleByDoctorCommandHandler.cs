@@ -4,7 +4,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.Services;
 using ClinicFlow.Domain.Services.Args.Rescheduling;
 using ClinicFlow.Domain.Services.Contexts.Rescheduling;
@@ -16,10 +15,7 @@ namespace ClinicFlow.Application.Appointments.Commands.RescheduleByDoctor;
 public sealed class RescheduleByDoctorCommandHandler(
     IAppointmentRepository appointmentRepository,
     IDoctorRepository doctorRepository,
-    IPatientRepository patientRepository,
-    IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IScheduleRepository scheduleRepository,
-    IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RescheduleByDoctorCommand>
@@ -45,26 +41,6 @@ public sealed class RescheduleByDoctorCommandHandler(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
                 request.InitiatorUserId
-            );
-
-        var targetPatient = await patientRepository.GetByIdAsync(
-            appointment.PatientId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(Patient),
-                appointment.PatientId
-            );
-
-        var appointmentType = await appointmentTypeRepository.GetByIdAsync(
-            appointment.AppointmentTypeId,
-            cancellationToken
-        )
-            ?? throw new EntityNotFoundException(
-                DomainErrors.General.NotFound,
-                nameof(AppointmentTypeDefinition),
-                appointment.AppointmentTypeId
             );
 
         var newTimeRange = TimeRange.Create(request.NewStartTime, request.NewEndTime);
@@ -97,12 +73,6 @@ public sealed class RescheduleByDoctorCommandHandler(
             );
         }
 
-        var clearance = regionalSchedulingService.EnforceSchedulingRegulations(
-            initiatorDoctor,
-            targetPatient,
-            appointmentType
-        );
-
         AppointmentReschedulingService.RescheduleByDoctor(
             appointment,
             new DoctorReschedulingArgs { NewDate = request.NewDate, NewTimeSlot = newTimeRange },
@@ -111,8 +81,7 @@ public sealed class RescheduleByDoctorCommandHandler(
                 InitiatorDoctor = initiatorDoctor,
                 DoctorSchedule = doctorSchedule,
                 ClinicTimeZone = timeProvider.LocalTimeZone,
-            },
-            clearance
+            }
         );
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
