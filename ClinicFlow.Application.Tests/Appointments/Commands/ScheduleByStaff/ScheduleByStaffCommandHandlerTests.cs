@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.ScheduleByStaff;
+using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -7,7 +8,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -20,7 +20,6 @@ public class ScheduleByStaffCommandHandlerTests
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IAppointmentTypeDefinitionRepository> _appointmentTypeRepositoryMock =
         new();
-    private readonly Mock<IRegionalSchedulingService> _regionalSchedulingServiceMock = new();
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
@@ -35,7 +34,6 @@ public class ScheduleByStaffCommandHandlerTests
             _appointmentTypeRepositoryMock.Object,
             _scheduleRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
-            _regionalSchedulingServiceMock.Object,
             _fakeTime,
             _unitOfWorkMock.Object
         );
@@ -87,12 +85,10 @@ public class ScheduleByStaffCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
+        doctor.SetId(command.DoctorId);
         _doctorRepositoryMock
             .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -116,15 +112,6 @@ public class ScheduleByStaffCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
-        _regionalSchedulingServiceMock
-            .Setup(x =>
-                x.EnforceSchedulingRegulations(
-                    It.IsAny<Doctor>(),
-                    It.IsAny<Patient>(),
-                    It.IsAny<AppointmentTypeDefinition>()
-                )
-            )
-            .Returns(SchedulingClearance.Granted());
 
         Appointment? capturedAppointment = null;
         _appointmentRepositoryMock
@@ -189,12 +176,10 @@ public class ScheduleByStaffCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
+        doctor.SetId(command.DoctorId);
         _doctorRepositoryMock
             .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
-        _regionalSchedulingServiceMock
-            .Setup(s => s.EnforceSchedulingRegulations(doctor, targetPatient, appointmentType))
-            .Returns(SchedulingClearance.Granted());
         _appointmentTypeRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentTypeId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointmentType);
@@ -218,15 +203,6 @@ public class ScheduleByStaffCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
-        _regionalSchedulingServiceMock
-            .Setup(x =>
-                x.EnforceSchedulingRegulations(
-                    It.IsAny<Doctor>(),
-                    It.IsAny<Patient>(),
-                    It.IsAny<AppointmentTypeDefinition>()
-                )
-            )
-            .Returns(SchedulingClearance.Granted());
 
         // Act
         await _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -403,6 +379,9 @@ public class ScheduleByStaffCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
+
+        doctor.SetId(command.DoctorId);
+
         _doctorRepositoryMock
             .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
@@ -486,6 +465,7 @@ public class ScheduleByStaffCommandHandlerTests
         _patientRepositoryMock
             .Setup(r => r.GetByIdAsync(command.TargetPatientId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(targetPatient);
+        doctor.SetId(command.DoctorId);
         _doctorRepositoryMock
             .Setup(r => r.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);

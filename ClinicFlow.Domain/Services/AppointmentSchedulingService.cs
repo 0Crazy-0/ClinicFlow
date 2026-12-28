@@ -11,15 +11,11 @@ namespace ClinicFlow.Domain.Services;
 /// <summary>
 /// Orchestrates appointment scheduling for different actors (Patient, Guardian, Doctor, Staff).
 /// </summary>
-/// <remarks>
-/// All scheduling requests must be accompanied by a valid scheduling clearance to ensure compliance with regional scheduling regulations.
-/// </remarks>
 public static class AppointmentSchedulingService
 {
     public static Appointment ScheduleByPatient(
         PatientSchedulingArgs args,
-        PatientSchedulingContext context,
-        SchedulingClearance clearance
+        PatientSchedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -30,9 +26,6 @@ public static class AppointmentSchedulingService
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Scheduling.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.ScheduledDate,
@@ -73,8 +66,7 @@ public static class AppointmentSchedulingService
 
     public static Appointment ScheduleByGuardian(
         GuardianSchedulingArgs args,
-        PatientSchedulingContext context,
-        SchedulingClearance clearance
+        PatientSchedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -85,9 +77,6 @@ public static class AppointmentSchedulingService
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.InitiatorMembership);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Scheduling.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.ScheduledDate,
@@ -135,8 +124,7 @@ public static class AppointmentSchedulingService
 
     public static Appointment ScheduleByDoctor(
         DoctorSchedulingArgs args,
-        DoctorSchedulingContext context,
-        SchedulingClearance clearance
+        DoctorSchedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -147,9 +135,6 @@ public static class AppointmentSchedulingService
         ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Scheduling.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.ScheduledDate,
@@ -180,8 +165,7 @@ public static class AppointmentSchedulingService
 
     public static Appointment ScheduleByStaff(
         StaffSchedulingArgs args,
-        StaffSchedulingContext context,
-        SchedulingClearance clearance
+        StaffSchedulingContext context
     )
     {
         ArgumentNullException.ThrowIfNull(args);
@@ -191,9 +175,6 @@ public static class AppointmentSchedulingService
         ArgumentNullException.ThrowIfNull(context.AppointmentType);
         ArgumentNullException.ThrowIfNull(context.DoctorSchedule);
         ArgumentNullException.ThrowIfNull(context.ClinicTimeZone);
-
-        if (clearance is null)
-            throw new BusinessRuleValidationException(DomainErrors.Scheduling.MissingClearance);
 
         DaylightTransitionPolicy.EnsureSchedulable(
             args.ScheduledDate,

@@ -4,7 +4,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.Services;
 using ClinicFlow.Domain.Services.Args.Scheduling;
 using ClinicFlow.Domain.Services.Contexts.Scheduling;
@@ -19,7 +18,6 @@ public sealed class ScheduleByDoctorCommandHandler(
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IScheduleRepository scheduleRepository,
     IAppointmentRepository appointmentRepository,
-    IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ScheduleByDoctorCommand, Guid>
@@ -104,12 +102,6 @@ public sealed class ScheduleByDoctorCommandHandler(
             );
         }
 
-        var clearance = regionalSchedulingService.EnforceSchedulingRegulations(
-            initiatorDoctor,
-            targetPatient,
-            appointmentType
-        );
-
         var appointment = AppointmentSchedulingService.ScheduleByDoctor(
             new DoctorSchedulingArgs
             {
@@ -124,8 +116,7 @@ public sealed class ScheduleByDoctorCommandHandler(
                 AppointmentType = appointmentType,
                 DoctorSchedule = doctorSchedule,
                 ClinicTimeZone = timeProvider.LocalTimeZone,
-            },
-            clearance
+            }
         );
 
         await appointmentRepository.CreateAsync(appointment, cancellationToken);

@@ -29,8 +29,7 @@ public class ScheduleByPatientTests
                 CreateValidContext() with
                 {
                     AppointmentType = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -41,12 +40,7 @@ public class ScheduleByPatientTests
     public void ScheduleByPatient_ShouldThrowArgumentNullException_WhenArgsIsNull()
     {
         // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                null!,
-                CreateValidContext(),
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(null!, CreateValidContext());
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -62,8 +56,7 @@ public class ScheduleByPatientTests
                 CreateValidContext() with
                 {
                     TargetPatient = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -80,8 +73,7 @@ public class ScheduleByPatientTests
                 {
                     RequestedTimeSlot = null!,
                 },
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -92,12 +84,7 @@ public class ScheduleByPatientTests
     public void ScheduleByPatient_ShouldThrowArgumentNullException_WhenContextIsNull()
     {
         // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(CreateValidArgs(), null!);
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -113,8 +100,7 @@ public class ScheduleByPatientTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -131,29 +117,11 @@ public class ScheduleByPatientTests
                 CreateValidContext() with
                 {
                     ClinicTimeZone = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
-    }
-
-    [Fact]
-    public void ScheduleByPatient_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                CreateValidArgs(),
-                CreateValidContext(),
-                null!
-            );
-
-        // Assert
-        act.Should()
-            .Throw<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.Scheduling.MissingClearance);
     }
 
     [Fact]
@@ -185,12 +153,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -227,12 +190,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -250,8 +208,7 @@ public class ScheduleByPatientTests
                 CreateValidContext() with
                 {
                     InitiatorMembership = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -304,11 +261,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var appointment = AppointmentSchedulingService.ScheduleByPatient(
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        var appointment = AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentScheduledEvent>().Should().ContainSingle();
@@ -356,12 +309,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -403,12 +351,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should().Throw<PatientBlockedException>().WithMessage(DomainErrors.Patient.Blocked);
@@ -459,12 +402,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -531,12 +469,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -596,12 +529,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -634,12 +562,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var act = () =>
-            AppointmentSchedulingService.ScheduleByPatient(
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+        var act = () => AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         act.Should()
@@ -677,11 +600,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var appointment = AppointmentSchedulingService.ScheduleByPatient(
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        var appointment = AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         appointment.PatientNotes.Should().Be(args.PatientNotes);
@@ -724,11 +643,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var appointment = AppointmentSchedulingService.ScheduleByPatient(
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        var appointment = AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         appointment.PatientNotes.Should().BeEmpty();
@@ -770,11 +685,7 @@ public class ScheduleByPatientTests
         };
 
         // Act
-        var appointment = AppointmentSchedulingService.ScheduleByPatient(
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        var appointment = AppointmentSchedulingService.ScheduleByPatient(args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentScheduledEvent>().Should().ContainSingle();

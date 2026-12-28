@@ -56,9 +56,7 @@ entity.DomainEvents.OfType<XEvent>().Should().ContainSingle();
 
 ## Exception Classification in Null Guards
 
-Domain services distinguish two categories of null guards. Tests must assert the correct exception type for each:
-
-1. **Contract nulls** (plumbing parameters: entities, Args, Contexts, schedules, and their critical `required` object members such as `args.TargetPatient` or `context.Specialty`). A null here is a caller bug, not a business rule violation. The service uses `ArgumentNullException.ThrowIfNull(...)` and the test expects `ArgumentNullException`:
+Domain services treat null contract arguments (plumbing parameters: entities, Args, Contexts, schedules, and their critical `required` object members such as `args.TargetPatient` or `context.Specialty`) as caller bugs, not business rule violations. The service uses `ArgumentNullException.ThrowIfNull(...)` and the test expects `ArgumentNullException`:
 
 ```csharp
 [Fact]
@@ -82,28 +80,6 @@ public void CancelByStaff_ShouldThrowArgumentNullException_WhenReasonIsNull()
 ```
 
 Do not assert `WithParameterName(...)`; a plain exception-type assertion is the standard. Exception: when the guarded parameter is a collection consumed immediately by LINQ (`Any`, `Where`, `Select`, `FirstOrDefault`), assert `.WithParameterName("...")`. Without the guard, LINQ would still throw `ArgumentNullException` with param name `source`, so a plain type assertion cannot detect the missing guard.
-
-2. **Business rule nulls** (currently only `SchedulingClearance` in scheduling and rescheduling methods). A null clearance means the regional scheduling regulation was not enforced, which violates a domain rule. The service throws `BusinessRuleValidationException(DomainErrors.Scheduling.MissingClearance)`:
-
-```csharp
-[Fact]
-public void ScheduleByPatient_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-{
-    // Arrange & Act
-    var act = () =>
-        AppointmentSchedulingService.ScheduleByPatient(
-            CreateAppointmentType(),
-            CreateValidPatientSchedulingArgs(),
-            new PatientSchedulingContext { DoctorSchedule = CreateSchedule() },
-            null!
-        );
-
-    // Assert
-    act.Should()
-        .Throw<BusinessRuleValidationException>()
-        .WithMessage(DomainErrors.Scheduling.MissingClearance);
-}
-```
 
 ### Scope of `ArgumentNullException.ThrowIfNull`
 

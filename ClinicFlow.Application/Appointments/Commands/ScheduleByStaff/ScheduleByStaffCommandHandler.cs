@@ -4,7 +4,6 @@ using ClinicFlow.Domain.Exceptions.Appointments;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.Services;
 using ClinicFlow.Domain.Services.Args.Scheduling;
 using ClinicFlow.Domain.Services.Contexts.Scheduling;
@@ -19,7 +18,6 @@ public sealed class ScheduleByStaffCommandHandler(
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IScheduleRepository scheduleRepository,
     IAppointmentRepository appointmentRepository,
-    IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ScheduleByStaffCommand, Guid>
@@ -60,7 +58,7 @@ public sealed class ScheduleByStaffCommandHandler(
         var timeRange = TimeRange.Create(request.StartTime, request.EndTime);
 
         var doctorSchedule = await scheduleRepository.GetActiveByDoctorAndDayAsync(
-            request.DoctorId,
+            targetDoctor.Id,
             request.ScheduledDate.DayOfWeek,
             cancellationToken
         )
@@ -101,12 +99,6 @@ public sealed class ScheduleByStaffCommandHandler(
             );
         }
 
-        var clearance = regionalSchedulingService.EnforceSchedulingRegulations(
-            targetDoctor,
-            targetPatient,
-            appointmentType
-        );
-
         var appointment = AppointmentSchedulingService.ScheduleByStaff(
             new StaffSchedulingArgs
             {
@@ -122,8 +114,7 @@ public sealed class ScheduleByStaffCommandHandler(
                 InitiatorUserId = request.InitiatorUserId,
                 DoctorSchedule = doctorSchedule,
                 ClinicTimeZone = timeProvider.LocalTimeZone,
-            },
-            clearance
+            }
         );
 
         await appointmentRepository.CreateAsync(appointment, cancellationToken);

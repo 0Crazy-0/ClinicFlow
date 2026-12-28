@@ -42,12 +42,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -82,12 +77,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.PatientNotes.Should().Be(args.NewPatientNotes);
@@ -120,12 +110,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.PatientNotes.Should().Be("Original notes");
@@ -166,12 +151,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -230,12 +210,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -278,12 +253,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -330,12 +300,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -363,12 +328,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -400,12 +360,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -433,12 +388,7 @@ public class RescheduleByPatientTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByPatient(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -454,8 +404,7 @@ public class RescheduleByPatientTests
             AppointmentReschedulingService.RescheduleByPatient(
                 null!,
                 CreateValidArgs(),
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -470,8 +419,7 @@ public class RescheduleByPatientTests
             AppointmentReschedulingService.RescheduleByPatient(
                 CreateAppointment(),
                 null!,
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -489,8 +437,7 @@ public class RescheduleByPatientTests
                 {
                     NewTimeSlot = null!,
                 },
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -505,8 +452,7 @@ public class RescheduleByPatientTests
             AppointmentReschedulingService.RescheduleByPatient(
                 CreateAppointment(),
                 CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
+                null!
             );
 
         // Assert
@@ -524,8 +470,7 @@ public class RescheduleByPatientTests
                 CreateValidContext() with
                 {
                     TargetPatient = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -543,8 +488,7 @@ public class RescheduleByPatientTests
                 CreateValidContext() with
                 {
                     AppointmentType = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -562,8 +506,7 @@ public class RescheduleByPatientTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -589,12 +532,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -619,33 +557,10 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
-    }
-
-    [Fact]
-    public void RescheduleByPatient_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                CreateAppointment(),
-                CreateValidArgs(),
-                CreateValidContext(),
-                null!
-            );
-
-        // Assert
-        act.Should()
-            .Throw<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.Reschedule.MissingClearance);
     }
 
     [Fact]
@@ -677,12 +592,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()
@@ -714,12 +624,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()
@@ -758,12 +663,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()
@@ -793,12 +693,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()
@@ -844,12 +739,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()
@@ -892,12 +782,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should().Throw<PatientBlockedException>().WithMessage(DomainErrors.Patient.Blocked);
@@ -927,12 +812,7 @@ public class RescheduleByPatientTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByPatient(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByPatient(appointment, args, context);
 
         // Assert
         act.Should()

@@ -5,7 +5,6 @@ using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.Interfaces.Services;
 using ClinicFlow.Domain.Services;
 using ClinicFlow.Domain.Services.Args.Scheduling;
 using ClinicFlow.Domain.Services.Contexts.Scheduling;
@@ -22,7 +21,6 @@ public sealed class ScheduleByGuardianCommandHandler(
     IScheduleRepository scheduleRepository,
     IAppointmentRepository appointmentRepository,
     IFamilyMembershipRepository familyMembershipRepository,
-    IRegionalSchedulingService regionalSchedulingService,
     TimeProvider timeProvider,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ScheduleByGuardianCommand, Guid>
@@ -68,7 +66,7 @@ public sealed class ScheduleByGuardianCommandHandler(
         var timeRange = TimeRange.Create(request.StartTime, request.EndTime);
 
         var doctorSchedule = await scheduleRepository.GetActiveByDoctorAndDayAsync(
-            request.DoctorId,
+            targetDoctor.Id,
             request.ScheduledDate.DayOfWeek,
             cancellationToken
         )
@@ -113,12 +111,6 @@ public sealed class ScheduleByGuardianCommandHandler(
                     );
                 }
 
-                var clearance = regionalSchedulingService.EnforceSchedulingRegulations(
-                    targetDoctor,
-                    targetPatient,
-                    appointmentType
-                );
-
                 var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
                     request.InitiatorUserId,
                     request.TargetPatientId,
@@ -144,8 +136,7 @@ public sealed class ScheduleByGuardianCommandHandler(
                         DoctorSchedule = doctorSchedule,
                         InitiatorMembership = initiatorMembership,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
-                    },
-                    clearance
+                    }
                 );
 
                 await appointmentRepository.CreateAsync(appointment, cancellationToken);

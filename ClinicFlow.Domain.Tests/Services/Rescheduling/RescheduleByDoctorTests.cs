@@ -45,12 +45,7 @@ public class RescheduleByDoctorTests
         };
 
         // Act
-        AppointmentReschedulingService.RescheduleByDoctor(
-            appointment,
-            args,
-            context,
-            SchedulingClearance.Granted()
-        );
+        AppointmentReschedulingService.RescheduleByDoctor(appointment, args, context);
 
         // Assert
         appointment.DomainEvents.OfType<AppointmentRescheduledEvent>().Should().ContainSingle();
@@ -66,8 +61,7 @@ public class RescheduleByDoctorTests
             AppointmentReschedulingService.RescheduleByDoctor(
                 null!,
                 CreateValidArgs(),
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -82,8 +76,7 @@ public class RescheduleByDoctorTests
             AppointmentReschedulingService.RescheduleByDoctor(
                 CreateAppointment(),
                 null!,
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -101,8 +94,7 @@ public class RescheduleByDoctorTests
                 {
                     NewTimeSlot = null!,
                 },
-                CreateValidContext(),
-                SchedulingClearance.Granted()
+                CreateValidContext()
             );
 
         // Assert
@@ -117,8 +109,7 @@ public class RescheduleByDoctorTests
             AppointmentReschedulingService.RescheduleByDoctor(
                 CreateAppointment(),
                 CreateValidArgs(),
-                null!,
-                SchedulingClearance.Granted()
+                null!
             );
 
         // Assert
@@ -136,8 +127,7 @@ public class RescheduleByDoctorTests
                 CreateValidContext() with
                 {
                     InitiatorDoctor = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -155,8 +145,7 @@ public class RescheduleByDoctorTests
                 CreateValidContext() with
                 {
                     DoctorSchedule = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
@@ -174,30 +163,11 @@ public class RescheduleByDoctorTests
                 CreateValidContext() with
                 {
                     ClinicTimeZone = null!,
-                },
-                SchedulingClearance.Granted()
+                }
             );
 
         // Assert
         act.Should().Throw<ArgumentNullException>().WithParameterName("context.ClinicTimeZone");
-    }
-
-    [Fact]
-    public void RescheduleByDoctor_ShouldThrowBusinessRuleValidationException_WhenClearanceIsNull()
-    {
-        // Arrange & Act
-        var act = () =>
-            AppointmentReschedulingService.RescheduleByDoctor(
-                CreateAppointment(),
-                CreateValidArgs(),
-                CreateValidContext(),
-                null!
-            );
-
-        // Assert
-        act.Should()
-            .Throw<BusinessRuleValidationException>()
-            .WithMessage(DomainErrors.Reschedule.MissingClearance);
     }
 
     [Fact]
@@ -232,12 +202,7 @@ public class RescheduleByDoctorTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByDoctor(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByDoctor(appointment, args, context);
 
         // Assert
         act.Should()
@@ -266,12 +231,7 @@ public class RescheduleByDoctorTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByDoctor(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByDoctor(appointment, args, context);
 
         // Assert
         act.Should()
@@ -302,12 +262,7 @@ public class RescheduleByDoctorTests
 
         // Act
         var act = () =>
-            AppointmentReschedulingService.RescheduleByDoctor(
-                appointment,
-                args,
-                context,
-                SchedulingClearance.Granted()
-            );
+            AppointmentReschedulingService.RescheduleByDoctor(appointment, args, context);
 
         // Assert
         act.Should()
