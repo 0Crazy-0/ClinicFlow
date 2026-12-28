@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218205756_AddUniqueActiveFamilyMembershipIndex";
+    public override string LastMigrationId => "20261225220935_AddFamilyMembershipSuspension";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -463,6 +463,16 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text");
 
+                b.Property<DateTimeOffset?>("SuspendedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("SuspendedByUserId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("SuspensionReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
                 b.Property<Guid>("UserId")
                     .HasColumnType("uuid");
 
@@ -476,7 +486,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("UserId", "PatientId")
                     .IsUnique()
-                    .HasFilter("\"Status\" = 'Active'");
+                    .HasFilter("\"Status\" IN ('Active', 'Suspended')");
 
                 b.HasIndex("PatientId", "Status", "Role");
 

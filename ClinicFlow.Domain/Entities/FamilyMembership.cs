@@ -1,5 +1,6 @@
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Domain.Events.FamilyMemberships;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 
@@ -12,6 +13,12 @@ public class FamilyMembership : BaseEntity
 {
     public const int MinimumAgeToLeave = DomainRules.AdultAge;
     public const int MinimumAdultAge = DomainRules.AdultAge;
+    public const int MaxSuspensionReasonLength = 500;
+
+    /// <summary>
+    /// Maximum number of memberships in Active status a guardian account may hold.
+    /// </summary>
+    public const int MaxActiveFamilyMembers = 15;
     public Guid PatientId { get; private set; }
 
     public Guid UserId { get; private set; }
@@ -54,9 +61,19 @@ public class FamilyMembership : BaseEntity
     public DateTimeOffset StartedAt { get; private set; }
 
     /// <remarks>
-    /// Null while the membership is Active. Populated when the membership transitions to Revoked, Left, or Closed.
+    /// Null while the membership is Active or Suspended. Populated when the membership transitions to Revoked, Left, or Closed.
     /// </remarks>
     public DateTimeOffset? EndedAt { get; private set; }
+
+    /// <remarks>
+    /// The three suspension values describe the most recent suspension. They are preserved
+    /// after reactivation and overwritten by the next suspension.
+    /// </remarks>
+    public DateTimeOffset? SuspendedAt { get; private set; }
+
+    public Guid? SuspendedByUserId { get; private set; }
+
+    public string? SuspensionReason { get; private set; }
 
     // EF Core parameterless constructor
     private FamilyMembership() { }
@@ -448,6 +465,9 @@ public class FamilyMembership : BaseEntity
         if (Role is PatientRelationship.Self)
             throw new DomainValidationException(DomainErrors.FamilyMembership.CannotRemoveSelf);
 
+        if (Status is FamilyMembershipStatus.Suspended)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.Suspended);
+
         if (Status is not FamilyMembershipStatus.Active)
             throw new DomainValidationException(DomainErrors.FamilyMembership.AlreadyTerminated);
 
@@ -476,6 +496,9 @@ public class FamilyMembership : BaseEntity
 
         if (Role is PatientRelationship.Self)
             throw new DomainValidationException(DomainErrors.FamilyMembership.CannotLeaveSelf);
+
+        if (Status is FamilyMembershipStatus.Suspended)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.Suspended);
 
         if (Status is not FamilyMembershipStatus.Active)
             throw new DomainValidationException(DomainErrors.FamilyMembership.AlreadyTerminated);
@@ -513,5 +536,109 @@ public class FamilyMembership : BaseEntity
 
         Status = FamilyMembershipStatus.Closed;
         EndedAt = referenceTime;
+    }
+
+    /// <summary>
+    /// Blocks the member's access to the linked patient without ending the membership.
+    /// Only administrative staff may suspend, and never a Self membership.
+    /// </summary>
+    /// <remarks>
+    /// Meant for restrictions imposed on the member, such as a court order, so it does not
+    /// depend on the patient's own account, other guardians or upcoming appointments.
+    /// </remarks>
+    public void Suspend(
+        Guid initiatorUserId,
+        UserRole initiatorRole,
+        string reason,
+        DateTimeOffset referenceTime
+    )
+    {
+        Guard.NotEmpty(initiatorUserId);
+        Guard.IsDefined(initiatorRole);
+        Guard.NotNullOrWhiteSpace(reason);
+        Guard.NotDefault(referenceTime);
+
+        if (initiatorRole is not (UserRole.Admin or UserRole.Receptionist))
+            throw new DomainValidationException(
+                DomainErrors.FamilyMembership.UnauthorizedSuspensionChange
+            );
+
+        if (Role is PatientRelationship.Self)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.CannotSuspendSelf);
+
+        if (Status is FamilyMembershipStatus.Suspended)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.Suspended);
+
+        if (Status is not FamilyMembershipStatus.Active)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.AlreadyTerminated);
+
+        if (reason.Length > MaxSuspensionReasonLength)
+            throw new DomainValidationException(DomainErrors.Validation.ValueTooLong);
+
+        Status = FamilyMembershipStatus.Suspended;
+        SuspendedAt = referenceTime;
+        SuspendedByUserId = initiatorUserId;
+        SuspensionReason = reason;
+
+        AddDomainEvent(
+            new FamilyMembershipSuspendedEvent(
+                initiatorUserId,
+                Id,
+                PatientId,
+                UserId,
+                reason,
+                referenceTime
+            )
+        );
+    }
+
+    /// <summary>
+    /// Returns a suspended membership to Active status.
+    /// </summary>
+    /// <remarks>
+    /// Suspended memberships do not count towards <see cref="MaxActiveFamilyMembers"/>,
+    /// so the limit is verified again here.
+    /// </remarks>
+    public void Reactivate(
+        Guid initiatorUserId,
+        UserRole initiatorRole,
+        bool memberHasActiveSelfMembership,
+        int activeFamilyMemberCount,
+        DateTimeOffset referenceTime
+    )
+    {
+        Guard.NotEmpty(initiatorUserId);
+        Guard.IsDefined(initiatorRole);
+        Guard.NotDefault(referenceTime);
+
+        if (initiatorRole is not (UserRole.Admin or UserRole.Receptionist))
+            throw new DomainValidationException(
+                DomainErrors.FamilyMembership.UnauthorizedSuspensionChange
+            );
+
+        if (Status is not FamilyMembershipStatus.Suspended)
+            throw new DomainValidationException(DomainErrors.FamilyMembership.NotSuspended);
+
+        if (!memberHasActiveSelfMembership)
+            throw new DomainValidationException(
+                DomainErrors.FamilyMembership.CannotReactivateWithoutOwnerSelf
+            );
+
+        if (activeFamilyMemberCount >= MaxActiveFamilyMembers)
+            throw new DomainValidationException(
+                DomainErrors.FamilyMembership.MaxActiveFamilyMembersExceeded
+            );
+
+        Status = FamilyMembershipStatus.Active;
+
+        AddDomainEvent(
+            new FamilyMembershipReactivatedEvent(
+                initiatorUserId,
+                Id,
+                PatientId,
+                UserId,
+                referenceTime
+            )
+        );
     }
 }

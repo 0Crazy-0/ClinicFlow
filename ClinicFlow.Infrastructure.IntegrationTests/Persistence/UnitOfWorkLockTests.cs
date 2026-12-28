@@ -1,3 +1,4 @@
+using System.Data.Common;
 using AwesomeAssertions;
 using ClinicFlow.Application.Common.Models;
 using ClinicFlow.Domain.Common;
@@ -8,6 +9,7 @@ using ClinicFlow.Infrastructure.IntegrationTests.Shared;
 using ClinicFlow.Infrastructure.Persistence;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -772,6 +774,96 @@ public class UnitOfWorkLockTests : IAsyncLifetime
         await task1;
     }
 
+    [Fact]
+    public async Task ExecuteWithLockAsync_ShouldAcquireDistinctLocksInAscendingOrder_WhenMultipleLockKeysAreUsed()
+    {
+        // Arrange
+        var interceptor = new LockKeyCaptureInterceptor();
+        using var secondaryContext = CreateSecondaryDbContext(interceptor);
+        var secondarySut = new UnitOfWork(secondaryContext, _publisherMock.Object);
+
+        IReadOnlyCollection<Guid> lockKeys =
+        [
+            CreateLockKey(3),
+            CreateLockKey(1),
+            CreateLockKey(2),
+            CreateLockKey(1),
+        ];
+
+        // Act
+        await secondarySut.ExecuteWithLockAsync(
+            lockKeys,
+            _ => Task.FromResult(true),
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        interceptor.CapturedKeys.Should().Equal(1L, 2L, 3L);
+    }
+
+    [Fact]
+    public async Task ExecuteWithLockAsync_ShouldThrowArgumentNullException_WhenLockKeysIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            _sut.ExecuteWithLockAsync(
+                null!,
+                _ => Task.FromResult(true),
+                TestContext.Current.CancellationToken
+            );
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("lockKeys");
+    }
+
+    [Fact]
+    public async Task ExecuteWithLockAsync_ShouldThrowArgumentNullException_WhenOperationIsNull()
+    {
+        // Arrange & Act
+        var act = () =>
+            _sut.ExecuteWithLockAsync<bool>(
+                [Guid.CreateVersion7()],
+                null!,
+                TestContext.Current.CancellationToken
+            );
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("operation");
+    }
+
+    [Fact]
+    public async Task ExecuteWithLockAsync_ShouldThrowArgumentException_WhenLockKeysIsEmpty()
+    {
+        // Arrange & Act
+        var act = () =>
+            _sut.ExecuteWithLockAsync(
+                [],
+                _ => Task.FromResult(true),
+                TestContext.Current.CancellationToken
+            );
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<ArgumentException>()
+            .WithParameterName("lockKeys")
+            .WithMessage("At least one lock key must be provided.*");
+    }
+
+    [Fact]
+    public async Task ExecuteWithLockAsync_ShouldThrowArgumentNullException_WhenVoidOperationIsNull()
+    {
+        // Arrange
+        IReadOnlyCollection<Guid> lockKeys = [Guid.CreateVersion7()];
+        Func<CancellationToken, Task> operation = null!;
+
+        // Act
+        var act = () =>
+            _sut.ExecuteWithLockAsync(lockKeys, operation, TestContext.Current.CancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("operation");
+    }
+
     private ApplicationDbContext CreateSecondaryDbContext()
     {
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -780,6 +872,20 @@ public class UnitOfWorkLockTests : IAsyncLifetime
 
         return new ApplicationDbContext(options);
     }
+
+    private ApplicationDbContext CreateSecondaryDbContext(IInterceptor interceptor)
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(_fixture.Context.Database.GetConnectionString())
+            .AddInterceptors(interceptor)
+            .Options;
+
+        return new ApplicationDbContext(options);
+    }
+
+    // The low half of the Guid is zero, so its derived advisory lock key equals the given value.
+    private static Guid CreateLockKey(long derivedKey) =>
+        new([.. BitConverter.GetBytes(derivedKey), .. new byte[8]]);
 
     private User CreateUser(
         string email = "test@clinic.com",
@@ -794,4 +900,23 @@ public class UnitOfWorkLockTests : IAsyncLifetime
         );
 
     private class TestDomainEvent : IDomainEvent { }
+
+    private class LockKeyCaptureInterceptor : DbCommandInterceptor
+    {
+        public List<long> CapturedKeys { get; } = [];
+
+        public override ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+            DbCommand command,
+            CommandEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default
+        )
+        {
+            CapturedKeys.AddRange(
+                command.Parameters.Cast<DbParameter>().Select(p => p.Value).OfType<long>()
+            );
+
+            return ValueTask.FromResult(result);
+        }
+    }
 }

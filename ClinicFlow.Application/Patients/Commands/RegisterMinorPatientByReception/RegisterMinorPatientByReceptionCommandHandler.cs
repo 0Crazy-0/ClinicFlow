@@ -76,6 +76,19 @@ public sealed class RegisterMinorPatientByReceptionCommandHandler(
                     cancellationToken
                 );
 
+                var candidateIds = candidates.Select(candidate => candidate.PatientId).ToList();
+
+                if (
+                    await familyMembershipRepository.HasSuspendedMembershipWithAnyPatientAsync(
+                        request.GuardianUserId,
+                        candidateIds,
+                        cancellationToken
+                    )
+                )
+                    throw new BusinessRuleValidationException(
+                        DomainErrors.FamilyMembership.SuspendedDuplicateCandidate
+                    );
+
                 var candidatesWithSsnMatches = candidates
                     .Select(candidate =>
                         candidate with

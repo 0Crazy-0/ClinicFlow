@@ -315,18 +315,13 @@ public class RescheduleByPatientCommandHandlerTests
 
         _familyMembershipRepositoryMock
             .Setup(r =>
-                r.GetActiveMembershipAsync(creatorUserId, patientId, It.IsAny<CancellationToken>())
-            )
-            .ReturnsAsync(
-                FamilyMembership.CreateMinorFamilyMember(
-                    patientId,
+                r.GetActiveOrSuspendedLegalAuthorityAsync(
                     creatorUserId,
-                    PatientRelationship.Parent,
-                    LegalAuthorityType.Parent,
-                    FamilyMembership.MinimumAdultAge - 1,
-                    _fakeTime.GetUtcNow().UtcDateTime
+                    patientId,
+                    It.IsAny<CancellationToken>()
                 )
-            );
+            )
+            .ReturnsAsync(LegalAuthorityType.Parent);
 
         // Act
         var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -338,7 +333,11 @@ public class RescheduleByPatientCommandHandlerTests
 
         _familyMembershipRepositoryMock.Verify(
             r =>
-                r.GetActiveMembershipAsync(creatorUserId, patientId, It.IsAny<CancellationToken>()),
+                r.GetActiveOrSuspendedLegalAuthorityAsync(
+                    creatorUserId,
+                    patientId,
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Once
         );
         _unitOfWorkMock.Verify(

@@ -3,6 +3,7 @@
         "test-runner": "mtp",
         "project": "ClinicFlow.Infrastructure.csproj",
         "reporters": ["html", "progress"],
+        "additional-timeout": 20000,
         "thresholds": {
             "high": 95,
             "low": 90,

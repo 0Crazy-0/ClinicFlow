@@ -24,14 +24,14 @@ public class RevokeFamilyMemberCommandHandlerTests
         _unitOfWorkMock
             .Setup(x =>
                 x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 )
             )
             .Returns(
                 (
-                    Guid _,
+                    IReadOnlyCollection<Guid> _,
                     Func<CancellationToken, Task> operation,
                     CancellationToken cancellationToken
                 ) => operation(cancellationToken)
@@ -58,6 +58,16 @@ public class RevokeFamilyMemberCommandHandlerTests
         var revokeTime = _fakeTime.GetUtcNow();
 
         var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(membership.PatientId);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -90,13 +100,25 @@ public class RevokeFamilyMemberCommandHandlerTests
         membership.EndedAt.Should().Be(revokeTime);
 
         _familyMembershipRepositoryMock.Verify(
+            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Exactly(2)
+            Times.Once
         );
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    membership.PatientId,
+                    It.Is<IReadOnlyCollection<Guid>>(keys =>
+                        keys.Count == 2
+                        && keys.Contains(membership.UserId)
+                        && keys.Contains(membership.PatientId)
+                    ),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),
@@ -129,6 +151,148 @@ public class RevokeFamilyMemberCommandHandlerTests
         var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), Guid.CreateVersion7());
 
         _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid?)null);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        var exceptionAssertion = await act.Should()
+            .ThrowAsync<EntityNotFoundException>()
+            .WithMessage(DomainErrors.General.NotFound);
+        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
+
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetPatientIdByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasActiveSelfMembershipByPatientIdAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _appointmentRepositoryMock.Verify(
+            x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowEntityNotFoundException_WhenPatientIdLookupReturnsNull()
+    {
+        // Arrange
+        var patientId = Guid.CreateVersion7();
+        var ownerUserId = Guid.CreateVersion7();
+        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
+        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid?)null);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        var exceptionAssertion = await act.Should()
+            .ThrowAsync<EntityNotFoundException>()
+            .WithMessage(DomainErrors.General.NotFound);
+        exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
+
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasActiveSelfMembershipByPatientIdAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _appointmentRepositoryMock.Verify(
+            x =>
+                x.HasUpcomingAppointmentRequiringGuardianForMinorAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDisappearsInsideLock()
+    {
+        // Arrange
+        var ownerUserId = Guid.CreateVersion7();
+        var patientId = Guid.CreateVersion7();
+        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
+        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(membership.PatientId);
+
+        _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((FamilyMembership?)null);
 
@@ -142,17 +306,29 @@ public class RevokeFamilyMemberCommandHandlerTests
         exceptionAssertion.Which.EntityName.Should().Be(nameof(FamilyMembership));
 
         _familyMembershipRepositoryMock.Verify(
+            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
+                    It.Is<IReadOnlyCollection<Guid>>(keys =>
+                        keys.Count == 2
+                        && keys.Contains(membership.UserId)
+                        && keys.Contains(membership.PatientId)
+                    ),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),
-            Times.Never
+            Times.Once
         );
         _familyMembershipRepositoryMock.Verify(
             x =>
@@ -190,6 +366,16 @@ public class RevokeFamilyMemberCommandHandlerTests
         var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), membership.Id);
 
         _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(membership.PatientId);
+
+        _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
 
@@ -220,7 +406,7 @@ public class RevokeFamilyMemberCommandHandlerTests
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),
@@ -240,6 +426,16 @@ public class RevokeFamilyMemberCommandHandlerTests
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
         var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(membership.PatientId);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -272,7 +468,7 @@ public class RevokeFamilyMemberCommandHandlerTests
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),
@@ -292,6 +488,16 @@ public class RevokeFamilyMemberCommandHandlerTests
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
         var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+
+        _familyMembershipRepositoryMock
+            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(membership.UserId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetPatientIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(membership.PatientId);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -324,7 +530,7 @@ public class RevokeFamilyMemberCommandHandlerTests
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
-                    It.IsAny<Guid>(),
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
                     It.IsAny<Func<CancellationToken, Task>>(),
                     It.IsAny<CancellationToken>()
                 ),

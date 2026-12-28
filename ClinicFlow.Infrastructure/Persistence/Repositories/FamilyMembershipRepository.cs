@@ -27,6 +27,26 @@ public sealed class FamilyMembershipRepository(ApplicationDbContext dbContext)
         CancellationToken cancellationToken = default
     ) => await dbContext.FamilyMemberships.FirstOrDefaultAsync(m => m.Id == id, cancellationToken);
 
+    public async Task<Guid?> GetUserIdByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .FamilyMemberships.AsNoTracking()
+            .Where(m => m.Id == id)
+            .Select(m => (Guid?)m.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<Guid?> GetPatientIdByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .FamilyMemberships.AsNoTracking()
+            .Where(m => m.Id == id)
+            .Select(m => (Guid?)m.PatientId)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public async Task<FamilyMembership?> GetActiveSelfMembershipByUserIdAsync(
         Guid userId,
         CancellationToken cancellationToken = default
@@ -62,6 +82,57 @@ public sealed class FamilyMembershipRepository(ApplicationDbContext dbContext)
                 m.UserId == userId
                 && m.PatientId == patientId
                 && m.Status == FamilyMembershipStatus.Active,
+            cancellationToken
+        );
+    }
+
+    /// <inheritdoc />
+    public async Task<LegalAuthorityType?> GetActiveOrSuspendedLegalAuthorityAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext
+            .FamilyMemberships.Where(m =>
+                m.UserId == userId
+                && m.PatientId == patientId
+                && (
+                    m.Status == FamilyMembershipStatus.Active
+                    || m.Status == FamilyMembershipStatus.Suspended
+                )
+            )
+            .Select(m => (LegalAuthorityType?)m.LegalAuthority)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<bool> HasSuspendedMembershipAsync(
+        Guid userId,
+        Guid patientId,
+        CancellationToken cancellationToken = default
+    ) =>
+        await dbContext.FamilyMemberships.AnyAsync(
+            m =>
+                m.UserId == userId
+                && m.PatientId == patientId
+                && m.Status == FamilyMembershipStatus.Suspended,
+            cancellationToken
+        );
+
+    /// <inheritdoc />
+    public async Task<bool> HasSuspendedMembershipWithAnyPatientAsync(
+        Guid guardianUserId,
+        IReadOnlyCollection<Guid> patientIds,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (patientIds.Count == 0)
+            return false;
+
+        return await dbContext.FamilyMemberships.AnyAsync(
+            m =>
+                m.UserId == guardianUserId
+                && m.Status == FamilyMembershipStatus.Suspended
+                && patientIds.Contains(m.PatientId),
             cancellationToken
         );
     }

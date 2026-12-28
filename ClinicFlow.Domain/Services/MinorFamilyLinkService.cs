@@ -21,12 +21,12 @@ public static class MinorFamilyLinkService
     /// <summary>
     /// Maximum number of memberships in Active status a guardian account may hold.
     /// </summary>
-    public const int MaxActiveFamilyMembers = 15;
+    public const int MaxActiveFamilyMembers = FamilyMembership.MaxActiveFamilyMembers;
 
     /// <remarks>
-    /// The caller must ensure the minor patient has no active membership with the guardian
-    /// at the time of the link, whether the minor is linked during registration or as an
-    /// already registered patient. The service does not validate that precondition.
+    /// The caller must ensure the minor patient has no active or suspended membership with
+    /// the guardian at the time of the link, whether the minor is linked during registration
+    /// or as an already registered patient. The service does not validate that precondition.
     /// </remarks>
     public static FamilyMembership Link(
         Patient minorPatient,

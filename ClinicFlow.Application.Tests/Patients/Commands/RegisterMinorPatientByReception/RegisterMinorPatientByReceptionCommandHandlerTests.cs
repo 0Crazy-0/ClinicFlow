@@ -703,6 +703,136 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldThrowBusinessRuleValidationException_WhenSuspendedMembershipExistsForCandidate()
+    {
+        // Arrange
+        var command = CreateCommand();
+        var guardianPatient = CreateGuardianPatient();
+        var guardianSelfMembership = CreateGuardianSelfMembership(
+            guardianPatient.Id,
+            command.GuardianUserId
+        );
+
+        var candidate = CreateLowScoreCandidate(command, ssnLast4Hash: "hash-match");
+        var fullName = PersonName.Create(command.FirstName, command.MiddleName, command.LastName);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetActiveSelfMembershipByUserIdAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(guardianSelfMembership);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetByIdAsync(guardianSelfMembership.PatientId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(guardianPatient);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.CountActiveFamilyMembersAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(1);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    It.IsAny<string>(),
+                    command.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([candidate]);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+
+        // Act
+        var act = async () => await _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<BusinessRuleValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.SuspendedDuplicateCandidate);
+
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task<Guid>>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.GetActiveSelfMembershipByUserIdAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _patientRepositoryMock.Verify(
+            x => x.GetByIdAsync(guardianSelfMembership.PatientId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.CountActiveFamilyMembersAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _patientRepositoryMock.Verify(
+            x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    fullName.SearchName,
+                    command.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.Is<IReadOnlyCollection<Guid>>(ids =>
+                        ids.Count == 1 && ids.Contains(candidate.PatientId)
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _ssnHasherMock.Verify(
+            x => x.ComputeHash(It.IsAny<Guid>(), It.IsAny<string>()),
+            Times.Never
+        );
+        _patientRepositoryMock.Verify(
+            x => x.CreateAsync(It.IsAny<Patient>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.CreateAsync(It.IsAny<FamilyMembership>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ShouldThrowDomainValidationException_WhenSuspectedDuplicateMatchesSsn()
     {
         // Arrange

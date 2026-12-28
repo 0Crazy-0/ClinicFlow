@@ -78,6 +78,39 @@ public sealed class LinkMinorToGuardianCommandHandler(
                         DomainErrors.FamilyMembership.PatientAlreadyHasActiveMembership
                     );
 
+                if (
+                    await familyMembershipRepository.HasSuspendedMembershipAsync(
+                        request.GuardianUserId,
+                        request.MinorPatientId,
+                        cancellationToken
+                    )
+                )
+                    throw new BusinessRuleValidationException(
+                        DomainErrors.FamilyMembership.Suspended
+                    );
+
+                var candidates = await patientRepository.GetFuzzyMatchesBySearchNameAsync(
+                    minorPatient.FullName.SearchName,
+                    minorPatient.DateOfBirth,
+                    cancellationToken
+                );
+
+                var candidateIds = candidates
+                    .Where(candidate => candidate.PatientId != minorPatient.Id)
+                    .Select(candidate => candidate.PatientId)
+                    .ToList();
+
+                if (
+                    await familyMembershipRepository.HasSuspendedMembershipWithAnyPatientAsync(
+                        request.GuardianUserId,
+                        candidateIds,
+                        cancellationToken
+                    )
+                )
+                    throw new BusinessRuleValidationException(
+                        DomainErrors.FamilyMembership.SuspendedDuplicateCandidate
+                    );
+
                 var membership = MinorFamilyLinkService.Link(
                     minorPatient,
                     new MinorFamilyLinkArgs

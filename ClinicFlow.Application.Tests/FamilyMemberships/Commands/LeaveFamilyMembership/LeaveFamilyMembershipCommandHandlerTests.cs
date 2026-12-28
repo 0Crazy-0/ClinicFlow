@@ -77,6 +77,44 @@ public class LeaveFamilyMembershipCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldThrowDomainValidationException_WhenMembershipIsSuspended()
+    {
+        // Arrange
+        var userId = Guid.CreateVersion7();
+        var patientId = Guid.CreateVersion7();
+        var command = new LeaveFamilyMembershipCommand(userId, patientId);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipAsync(userId, patientId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(true);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<DomainValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.Suspended);
+
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.GetActiveMembershipAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Guid>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+        _patientRepositoryMock.Verify(
+            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
     {
         // Arrange
