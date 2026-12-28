@@ -14,6 +14,7 @@ namespace ClinicFlow.Application.Appointments.Commands.ScheduleByStaff;
 
 public sealed class ScheduleByStaffCommandHandler(
     IPatientRepository patientRepository,
+    IDoctorRepository doctorRepository,
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IScheduleRepository scheduleRepository,
     IAppointmentRepository appointmentRepository,
@@ -37,6 +38,13 @@ public sealed class ScheduleByStaffCommandHandler(
                 request.TargetPatientId
             );
 
+        var targetDoctor = await doctorRepository.GetByIdAsync(request.DoctorId, cancellationToken)
+            ?? throw new EntityNotFoundException(
+                DomainErrors.General.NotFound,
+                nameof(Doctor),
+                request.DoctorId
+            );
+
         var appointmentType = await appointmentTypeRepository.GetByIdAsync(
             request.AppointmentTypeId,
             cancellationToken
@@ -50,7 +58,7 @@ public sealed class ScheduleByStaffCommandHandler(
         var timeRange = TimeRange.Create(request.StartTime, request.EndTime);
 
         var doctorSchedule = await scheduleRepository.GetActiveByDoctorAndDayAsync(
-            request.DoctorId,
+            targetDoctor.Id,
             request.ScheduledDate.DayOfWeek,
             cancellationToken
         )
