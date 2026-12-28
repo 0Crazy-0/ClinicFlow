@@ -8,6 +8,7 @@ using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
 using ClinicFlow.Domain.Services;
+using ClinicFlow.Domain.Services.Contexts.Registration;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -99,6 +100,30 @@ public class LinkMinorToGuardianCommandHandlerTests
             )
             .ReturnsAsync(false);
 
+        var otherCandidateId = Guid.CreateVersion7();
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    minorPatient.FullName.SearchName,
+                    minorPatient.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([
+                CreateDuplicateCandidate(minorPatient.Id, minorPatient),
+                CreateDuplicateCandidate(otherCandidateId, minorPatient),
+            ]);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
         _familyMembershipRepositoryMock
             .Setup(x => x.CreateAsync(It.IsAny<FamilyMembership>(), It.IsAny<CancellationToken>()))
             .Callback<FamilyMembership, CancellationToken>((m, _) => capturedMembership = m);
@@ -152,6 +177,26 @@ public class LinkMinorToGuardianCommandHandlerTests
                 x.HasActiveMembershipAsync(
                     command.GuardianUserId,
                     command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _patientRepositoryMock.Verify(
+            x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    minorPatient.FullName.SearchName,
+                    minorPatient.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.Is<IReadOnlyCollection<Guid>>(ids =>
+                        ids.Count == 1 && ids.Contains(otherCandidateId)
+                    ),
                     It.IsAny<CancellationToken>()
                 ),
             Times.Once
@@ -512,6 +557,124 @@ public class LinkMinorToGuardianCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_ShouldThrowBusinessRuleValidationException_WhenSuspendedMembershipExistsForCandidate()
+    {
+        // Arrange
+        var minorPatient = CreateMinorPatient();
+        var guardianPatient = CreateGuardianPatient();
+        var guardianUserId = Guid.CreateVersion7();
+        var guardianSelfMembership = CreateGuardianSelfMembership(
+            guardianPatient.Id,
+            guardianUserId
+        );
+
+        var command = CreateCommand(minorPatient.Id, guardianUserId);
+        var candidateId = Guid.CreateVersion7();
+
+        _patientRepositoryMock
+            .Setup(x => x.GetByIdAsync(command.MinorPatientId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(minorPatient);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.GetActiveSelfMembershipByUserIdAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(guardianSelfMembership);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetByIdAsync(guardianSelfMembership.PatientId, It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(guardianPatient);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.CountActiveFamilyMembersAsync(
+                    command.GuardianUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(1);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasActiveMembershipAsync(
+                    command.GuardianUserId,
+                    command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipAsync(
+                    command.GuardianUserId,
+                    command.MinorPatientId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(false);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    minorPatient.FullName.SearchName,
+                    minorPatient.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([CreateDuplicateCandidate(candidateId, minorPatient)]);
+
+        _familyMembershipRepositoryMock
+            .Setup(x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.IsAny<IReadOnlyCollection<Guid>>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(true);
+
+        // Act
+        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
+
+        // Assert
+        await act.Should()
+            .ThrowAsync<BusinessRuleValidationException>()
+            .WithMessage(DomainErrors.FamilyMembership.SuspendedDuplicateCandidate);
+
+        _unitOfWorkMock.Verify(
+            x =>
+                x.ExecuteWithLockAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<Func<CancellationToken, Task>>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x =>
+                x.HasSuspendedMembershipWithAnyPatientAsync(
+                    command.GuardianUserId,
+                    It.Is<IReadOnlyCollection<Guid>>(ids =>
+                        ids.Count == 1 && ids.Contains(candidateId)
+                    ),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _familyMembershipRepositoryMock.Verify(
+            x => x.CreateAsync(It.IsAny<FamilyMembership>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task Handle_ShouldThrowDomainValidationException_WhenMaxActiveFamilyMembersExceeded()
     {
         // Arrange
@@ -561,6 +724,16 @@ public class LinkMinorToGuardianCommandHandlerTests
                 )
             )
             .ReturnsAsync(false);
+
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    minorPatient.FullName.SearchName,
+                    minorPatient.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([]);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -637,6 +810,16 @@ public class LinkMinorToGuardianCommandHandlerTests
             )
             .ReturnsAsync(false);
 
+        _patientRepositoryMock
+            .Setup(x =>
+                x.GetFuzzyMatchesBySearchNameAsync(
+                    adultPatient.FullName.SearchName,
+                    adultPatient.DateOfBirth,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync([]);
+
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
 
@@ -693,4 +876,17 @@ public class LinkMinorToGuardianCommandHandlerTests
 
     private FamilyMembership CreateGuardianSelfMembership(Guid patientId, Guid userId) =>
         FamilyMembership.CreateSelf(patientId, userId, _fakeTime.GetUtcNow().UtcDateTime);
+
+    private static PatientDuplicateCandidate CreateDuplicateCandidate(
+        Guid patientId,
+        Patient patient
+    ) =>
+        new()
+        {
+            PatientId = patientId,
+            FullName = patient.FullName,
+            DateOfBirth = patient.DateOfBirth,
+            SexAtBirth = patient.SexAtBirth,
+            HomeAddress = patient.HomeAddress,
+        };
 }
