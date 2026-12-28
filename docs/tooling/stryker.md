@@ -344,7 +344,7 @@ Stryker applies a bitwise mutation on `high ^ low`, converting it to `~(high ^ l
 
 **File:** [UnitOfWork.Locking.cs](../../ClinicFlow.Infrastructure/Persistence/UnitOfWork.Locking.cs)
 
-Both `ExecuteWithLockAsync` overloads contain the same retry guard as their first statement inside the execution strategy delegate:
+The retry guard now appears exactly once, as the first statement inside the execution strategy delegate of the core `ExecuteWithLockAsync<TResult>(IReadOnlyCollection<Guid>, ...)` overload. The single-key overloads and the void overloads delegate to it, so they inherit the same behavior without duplicating the guard:
 
 ```csharp
 // Stryker disable once all: see docs/tooling/stryker.md, section "5. UnitOfWork Retry ChangeTracker Clear"
@@ -352,7 +352,7 @@ if (attempt++ > 0)
     dbContext.ChangeTracker.Clear();
 ```
 
-Observed mutants on these lines (report `StrykerOutput/2026-10-07.18-17-14`): Equality (`attempt++ > 0` to `< 0` and `>= 0`), Negate expression (`!(attempt++ > 0)`), PostIncrement to PostDecrement (`attempt++` to `attempt--`), and Statement (removal of `ChangeTracker.Clear()`). The removal mutants report as `NoCoverage` and the decrement mutant as `Survived`, because no existing test ever executes the delegate a second time.
+Observed mutants on this line (report `StrykerOutput/2026-10-07.18-17-14`, back when the guard was duplicated per overload): Equality (`attempt++ > 0` to `< 0` and `>= 0`), Negate expression (`!(attempt++ > 0)`), PostIncrement to PostDecrement (`attempt++` to `attempt--`), and Statement (removal of `ChangeTracker.Clear()`). The removal mutant reports as `NoCoverage` and the decrement mutant as `Survived`, because no existing test ever executes the delegate a second time. After the refactor, that same set of mutants applies only to this single core overload.
 
 #### Rationale and Why These Mutants Are Suppressed
 
@@ -366,7 +366,7 @@ Observed mutants on these lines (report `StrykerOutput/2026-10-07.18-17-14`): Eq
    Killing these mutants would require either a test controllable execution strategy seam (a design change made only to satisfy the tool) or orchestrating real transient database faults in integration tests. Both add significant complexity and flakiness without improving coverage of any business rule. This is the documented cost/benefit exception the policy permits, not suppression for convenience: the retry clearing has exactly one correct observable behavior, and the existing `UnitOfWorkLockTests` already cover commit, rollback, event deferral, and lock serialization around it.
 
 4. **Conclusion:**
-   Suppressed via `// Stryker disable once all`, scoped strictly to the new retry guard in each overload. 
+   Suppressed via `// Stryker disable once all`, scoped strictly to the single retry guard in the core overload.
 
 ### 6. `AddressStateCatalog` Official Display Names
 
