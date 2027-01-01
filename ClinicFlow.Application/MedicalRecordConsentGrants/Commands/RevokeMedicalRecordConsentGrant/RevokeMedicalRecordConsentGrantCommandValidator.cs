@@ -8,9 +8,6 @@ public sealed class RevokeMedicalRecordConsentGrantCommandValidator
 {
     public RevokeMedicalRecordConsentGrantCommandValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.ConsentGrantId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

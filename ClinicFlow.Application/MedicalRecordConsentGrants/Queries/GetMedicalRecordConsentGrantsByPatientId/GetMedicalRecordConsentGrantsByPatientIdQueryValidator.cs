@@ -8,9 +8,6 @@ public sealed class GetMedicalRecordConsentGrantsByPatientIdQueryValidator
 {
     public GetMedicalRecordConsentGrantsByPatientIdQueryValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PageNumber)
             .GreaterThanOrEqualTo(1)
