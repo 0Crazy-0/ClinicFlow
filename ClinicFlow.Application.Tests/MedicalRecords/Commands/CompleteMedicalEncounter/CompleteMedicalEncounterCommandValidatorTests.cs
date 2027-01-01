@@ -19,7 +19,6 @@ public class CompleteMedicalEncounterCommandValidatorTests
         // Arrange
         var command = new CompleteMedicalEncounterCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
@@ -31,33 +30,10 @@ public class CompleteMedicalEncounterCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenDoctorIdIsEmpty()
-    {
-        // Arrange
-        var command = new CompleteMedicalEncounterCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.DoctorId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenAppointmentIdIsEmpty()
     {
         // Arrange
-        var command = new CompleteMedicalEncounterCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            Guid.CreateVersion7()
-        );
+        var command = new CompleteMedicalEncounterCommand(Guid.Empty, Guid.CreateVersion7());
 
         // Act
         var result = _sut.TestValidate(command);
@@ -72,11 +48,7 @@ public class CompleteMedicalEncounterCommandValidatorTests
     public void Validate_ShouldHaveError_WhenMedicalRecordIdIsEmpty()
     {
         // Arrange
-        var command = new CompleteMedicalEncounterCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            Guid.Empty
-        );
+        var command = new CompleteMedicalEncounterCommand(Guid.CreateVersion7(), Guid.Empty);
 
         // Act
         var result = _sut.TestValidate(command);

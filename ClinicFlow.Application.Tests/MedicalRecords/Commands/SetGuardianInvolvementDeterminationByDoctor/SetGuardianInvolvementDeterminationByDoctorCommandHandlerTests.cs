@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Commands.SetGuardianInvolvementDeterminationByDoctor;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -19,6 +20,7 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly SetGuardianInvolvementDeterminationByDoctorCommandHandler _sut;
 
     public SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests()
@@ -32,6 +34,7 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
             _medicalRecordRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
             _doctorRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -45,13 +48,15 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var doctor = CreateDoctor(initiatorUserId);
         var appointment = CreateInProgressAppointment(doctor.Id);
         var record = CreateMedicalRecord(appointment.Id);
 
         var request = new SetGuardianInvolvementDeterminationByDoctorCommand(
             record.Id,
-            initiatorUserId,
             guardianInvolvementDeemedAppropriate
         );
 
@@ -94,7 +99,6 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
         // Arrange
         var request = new SetGuardianInvolvementDeterminationByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             true
         );
 
@@ -131,11 +135,7 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
     {
         // Arrange
         var medicalRecordId = Guid.CreateVersion7();
-        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(
-            medicalRecordId,
-            Guid.CreateVersion7(),
-            true
-        );
+        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(medicalRecordId, true);
 
         var record = CreateMedicalRecord(Guid.CreateVersion7());
 
@@ -175,14 +175,13 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var appointment = CreateInProgressAppointment(Guid.CreateVersion7());
         var record = CreateMedicalRecord(appointment.Id);
         var unrelatedDoctor = CreateDoctor(initiatorUserId);
-        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(
-            record.Id,
-            initiatorUserId,
-            true
-        );
+        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(record.Id, true);
 
         _medicalRecordRepositoryMock
             .Setup(x => x.GetByIdAsync(record.Id, It.IsAny<CancellationToken>()))
@@ -222,13 +221,12 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var appointment = CreateInProgressAppointment(Guid.CreateVersion7());
         var record = CreateMedicalRecord(appointment.Id);
-        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(
-            record.Id,
-            initiatorUserId,
-            true
-        );
+        var request = new SetGuardianInvolvementDeterminationByDoctorCommand(record.Id, true);
 
         _medicalRecordRepositoryMock
             .Setup(x => x.GetByIdAsync(record.Id, It.IsAny<CancellationToken>()))

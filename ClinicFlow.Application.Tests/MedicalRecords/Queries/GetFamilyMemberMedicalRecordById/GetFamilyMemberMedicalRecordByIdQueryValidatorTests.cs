@@ -14,25 +14,10 @@ public class GetFamilyMemberMedicalRecordByIdQueryValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(Guid.Empty, Guid.CreateVersion7());
-
-        // Act
-        var result = _sut.TestValidate(query);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenMedicalRecordIdIsEmpty()
     {
         // Arrange
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(Guid.CreateVersion7(), Guid.Empty);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(Guid.Empty);
 
         // Act
         var result = _sut.TestValidate(query);
@@ -47,16 +32,12 @@ public class GetFamilyMemberMedicalRecordByIdQueryValidatorTests
     public void Validate_ShouldNotHaveError_WhenIdsAreValid()
     {
         // Arrange
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(Guid.CreateVersion7());
 
         // Act
         var result = _sut.TestValidate(query);
 
         // Assert
-        result.ShouldNotHaveValidationErrorFor(x => x.RequesterUserId);
         result.ShouldNotHaveValidationErrorFor(x => x.MedicalRecordId);
     }
 }

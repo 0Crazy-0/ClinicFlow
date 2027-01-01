@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -14,6 +15,7 @@ public sealed class SetGuardianInvolvementDeterminationByDoctorCommandHandler(
     IMedicalRecordRepository medicalRecordRepository,
     IAppointmentRepository appointmentRepository,
     IDoctorRepository doctorRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<SetGuardianInvolvementDeterminationByDoctorCommand>
 {
@@ -44,13 +46,13 @@ public sealed class SetGuardianInvolvementDeterminationByDoctorCommandHandler(
             );
 
         var initiatorDoctor = await doctorRepository.GetByUserIdAsync(
-            request.InitiatorUserId,
+            currentUser.UserId,
             cancellationToken
         )
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
-                request.InitiatorUserId
+                currentUser.UserId
             );
 
         MedicalEncounterService.RecordGuardianInvolvementDetermination(

@@ -8,9 +8,6 @@ public sealed class GetFamilyMemberMedicalRecordByIdQueryValidator
 {
     public GetFamilyMemberMedicalRecordByIdQueryValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.MedicalRecordId)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.InvalidValue);

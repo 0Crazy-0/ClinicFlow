@@ -1,4 +1,5 @@
 using ClinicFlow.Application.Common.Models;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -9,7 +10,8 @@ namespace ClinicFlow.Application.MedicalRecords.Queries.GetOwnMedicalRecordsByPa
 
 public sealed class GetOwnMedicalRecordsByPatientIdQueryHandler(
     IFamilyMembershipRepository familyMembershipRepository,
-    IMedicalRecordRepository medicalRecordRepository
+    IMedicalRecordRepository medicalRecordRepository,
+    ICurrentUserService currentUser
 ) : IRequestHandler<GetOwnMedicalRecordsByPatientIdQuery, PaginatedList<MedicalRecordDto>>
 {
     /// <inheritdoc />
@@ -20,7 +22,7 @@ public sealed class GetOwnMedicalRecordsByPatientIdQueryHandler(
     {
         if (
             !await familyMembershipRepository.HasActiveSelfMembershipAsync(
-                request.RequesterUserId,
+                currentUser.UserId,
                 request.PatientId,
                 cancellationToken
             )

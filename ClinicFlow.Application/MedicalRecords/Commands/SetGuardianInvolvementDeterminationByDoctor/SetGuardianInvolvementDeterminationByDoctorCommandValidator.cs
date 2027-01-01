@@ -11,8 +11,5 @@ public sealed class SetGuardianInvolvementDeterminationByDoctorCommandValidator
         RuleFor(x => x.MedicalRecordId)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

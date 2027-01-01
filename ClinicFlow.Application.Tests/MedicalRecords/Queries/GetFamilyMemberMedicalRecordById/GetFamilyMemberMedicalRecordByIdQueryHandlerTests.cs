@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Application.MedicalRecords.Queries.GetFamilyMemberMedicalRecordById;
 using ClinicFlow.Domain.Common;
@@ -19,6 +20,7 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IMedicalRecordConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetFamilyMemberMedicalRecordByIdQueryHandler _sut;
 
     public GetFamilyMemberMedicalRecordByIdQueryHandlerTests()
@@ -28,7 +30,8 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
             _familyMembershipRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
-            _fakeTime
+            _fakeTime,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -37,12 +40,15 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var record = CreateMedicalRecord(patient.Id);
 
         record.AddClinicalDetail(DynamicClinicalDetail.Create("vital-signs", "{}"));
 
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(requesterUserId, record.Id);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(record.Id);
         var membership = CreateMembership(
             patient.Id,
             requesterUserId,
@@ -110,10 +116,7 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenRecordDoesNotExist()
     {
         // Arrange
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(Guid.CreateVersion7());
 
         _medicalRecordRepositoryMock
             .Setup(x => x.GetByIdAsync(query.MedicalRecordId, It.IsAny<CancellationToken>()))
@@ -152,9 +155,12 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var record = CreateMedicalRecord(patient.Id);
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(requesterUserId, record.Id);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(record.Id);
 
         _medicalRecordRepositoryMock
             .Setup(x => x.GetByIdAsync(record.Id, It.IsAny<CancellationToken>()))
@@ -208,9 +214,12 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var record = CreateMedicalRecord(patient.Id);
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(requesterUserId, record.Id);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(record.Id);
         var membership = CreateMembership(patient.Id, requesterUserId, accessLevel);
 
         _medicalRecordRepositoryMock
@@ -259,9 +268,12 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var record = CreateMedicalRecord(patient.Id);
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(requesterUserId, record.Id);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(record.Id);
         var membership = CreateMembership(
             patient.Id,
             requesterUserId,
@@ -319,6 +331,9 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = Patient.CreateProfile(
             PersonName.Create("John", null, "Doe"),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddYears(-13)),
@@ -341,7 +356,7 @@ public class GetFamilyMemberMedicalRecordByIdQueryHandlerTests
             null
         );
 
-        var query = new GetFamilyMemberMedicalRecordByIdQuery(requesterUserId, record.Id);
+        var query = new GetFamilyMemberMedicalRecordByIdQuery(record.Id);
         var membership = CreateMembership(
             patient.Id,
             requesterUserId,

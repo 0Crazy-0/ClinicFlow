@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Application.MedicalRecords.Queries.GetOwnMedicalRecordsByPatientId;
 using ClinicFlow.Domain.Common;
@@ -14,13 +15,15 @@ public class GetOwnMedicalRecordsByPatientIdQueryHandlerTests
 {
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IMedicalRecordRepository> _medicalRecordRepositoryMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetOwnMedicalRecordsByPatientIdQueryHandler _sut;
 
     public GetOwnMedicalRecordsByPatientIdQueryHandlerTests()
     {
         _sut = new GetOwnMedicalRecordsByPatientIdQueryHandler(
             _familyMembershipRepositoryMock.Object,
-            _medicalRecordRepositoryMock.Object
+            _medicalRecordRepositoryMock.Object,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -29,8 +32,11 @@ public class GetOwnMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetOwnMedicalRecordsByPatientIdQuery(requesterUserId, patientId, 1, 10);
+        var query = new GetOwnMedicalRecordsByPatientIdQuery(patientId, 1, 10);
 
         var record1 = CreateMedicalRecord(patientId);
         var record2 = CreateMedicalRecord(patientId);
@@ -110,8 +116,11 @@ public class GetOwnMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetOwnMedicalRecordsByPatientIdQuery(requesterUserId, patientId, 1, 10);
+        var query = new GetOwnMedicalRecordsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>

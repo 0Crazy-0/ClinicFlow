@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Commands.CompleteMedicalEncounter;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
@@ -8,6 +9,7 @@ using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
 using ClinicFlow.Domain.Services;
+using ClinicFlow.Domain.Services.Contexts.MedicalEncounter;
 using ClinicFlow.Domain.Services.Policies;
 using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
@@ -24,6 +26,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly MedicalEncounterService _medicalEncounterService;
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly CompleteMedicalEncounterCommandHandler _sut;
 
     public CompleteMedicalEncounterCommandHandlerTests()
@@ -48,6 +51,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
             _appointmentTypeRepositoryMock.Object,
             _medicalRecordRepositoryMock.Object,
             _medicalEncounterService,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object,
             _fakeTime
         );
@@ -57,6 +61,10 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldCompleteExistingRecord_WhenDetailsWereAddedBeforehand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var doctorId = Guid.CreateVersion7();
         var appointmentId = Guid.CreateVersion7();
         var appointmentTypeId = Guid.CreateVersion7();
@@ -68,7 +76,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
             null,
             null
         );
-        var command = new CompleteMedicalEncounterCommand(doctorId, appointmentId, record.Id);
+        var command = new CompleteMedicalEncounterCommand(appointmentId, record.Id);
 
         var doctor = CreateDoctor(doctorId);
         var appointment = CreateAppointment(appointmentId, appointmentTypeId, doctorId);
@@ -84,10 +92,14 @@ public class CompleteMedicalEncounterCommandHandlerTests
 
         var detail = DynamicClinicalDetail.Create("vital-signs", "{}");
         var template = ClinicalFormTemplate.Create("vital-signs", "Vitals", "Desc", "{}");
-        _medicalEncounterService.AppendClinicalDetail(record, detail, template);
+        _medicalEncounterService.AppendClinicalDetail(
+            record,
+            detail,
+            new ClinicalDetailContext { InitiatorDoctor = doctor, Template = template }
+        );
 
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(doctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
@@ -112,6 +124,10 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldCallSaveChanges_WhenExistingRecordIsCompleted()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var doctorId = Guid.CreateVersion7();
         var appointmentId = Guid.CreateVersion7();
         var appointmentTypeId = Guid.CreateVersion7();
@@ -123,7 +139,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
             null,
             null
         );
-        var command = new CompleteMedicalEncounterCommand(doctorId, appointmentId, record.Id);
+        var command = new CompleteMedicalEncounterCommand(appointmentId, record.Id);
 
         var doctor = CreateDoctor(doctorId);
         var appointment = CreateAppointment(appointmentId, appointmentTypeId, doctorId);
@@ -138,7 +154,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
         );
 
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(doctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
@@ -165,14 +181,17 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorDoesNotExist()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new CompleteMedicalEncounterCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.DoctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Doctor?)null);
 
         // Act
@@ -191,16 +210,19 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentDoesNotExist()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var doctorId = Guid.CreateVersion7();
         var command = new CompleteMedicalEncounterCommand(
-            doctorId,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
         var doctor = CreateDoctor(doctorId);
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(doctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
@@ -222,6 +244,10 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentTypeDoesNotExist()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var doctorId = Guid.CreateVersion7();
         var appointmentId = Guid.CreateVersion7();
         var appointmentTypeId = Guid.CreateVersion7();
@@ -233,13 +259,13 @@ public class CompleteMedicalEncounterCommandHandlerTests
             null,
             null
         );
-        var command = new CompleteMedicalEncounterCommand(doctorId, appointmentId, record.Id);
+        var command = new CompleteMedicalEncounterCommand(appointmentId, record.Id);
 
         var doctor = CreateDoctor(doctorId);
         var appointment = CreateAppointment(appointmentId, appointmentTypeId, doctorId);
 
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(doctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))
@@ -264,14 +290,14 @@ public class CompleteMedicalEncounterCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMedicalRecordDoesNotExist()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var doctorId = Guid.CreateVersion7();
         var appointmentId = Guid.CreateVersion7();
         var appointmentTypeId = Guid.CreateVersion7();
-        var command = new CompleteMedicalEncounterCommand(
-            doctorId,
-            appointmentId,
-            Guid.CreateVersion7()
-        );
+        var command = new CompleteMedicalEncounterCommand(appointmentId, Guid.CreateVersion7());
 
         var doctor = CreateDoctor(doctorId);
         var appointment = CreateAppointment(appointmentId, appointmentTypeId, doctorId);
@@ -286,7 +312,7 @@ public class CompleteMedicalEncounterCommandHandlerTests
         );
 
         _doctorRepositoryMock
-            .Setup(x => x.GetByIdAsync(doctorId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(appointmentId, It.IsAny<CancellationToken>()))

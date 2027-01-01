@@ -5,7 +5,6 @@ using MediatR;
 namespace ClinicFlow.Application.MedicalRecords.Queries.GetOwnMedicalRecordsByPatientId;
 
 public sealed record GetOwnMedicalRecordsByPatientIdQuery(
-    Guid RequesterUserId,
     Guid PatientId,
     int PageNumber,
     int PageSize

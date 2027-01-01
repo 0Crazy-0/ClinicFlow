@@ -8,7 +8,6 @@ public sealed class StartMedicalEncounterCommandValidator
 {
     public StartMedicalEncounterCommandValidator()
     {
-        RuleFor(x => x.DoctorId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.AppointmentId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.ChiefComplaint)
             .NotEmpty()
