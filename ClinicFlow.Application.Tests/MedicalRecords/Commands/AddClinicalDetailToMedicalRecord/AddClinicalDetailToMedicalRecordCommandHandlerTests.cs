@@ -212,7 +212,9 @@ public class AddClinicalDetailToMedicalRecordCommandHandlerTests
             .ReturnsAsync(record);
 
         _templateRepositoryMock
-            .Setup(x => x.GetByCodeAsync(request.TemplateCode, TestContext.Current.CancellationToken))
+            .Setup(x =>
+                x.GetByCodeAsync(request.TemplateCode, TestContext.Current.CancellationToken)
+            )
             .ReturnsAsync(template);
 
         _doctorRepositoryMock
