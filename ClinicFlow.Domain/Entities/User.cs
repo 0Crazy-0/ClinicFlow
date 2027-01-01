@@ -32,6 +32,11 @@ public class User : BaseEntity
 
     public DateTimeOffset? LockoutEnd { get; private set; }
 
+    /// <summary>
+    /// Identifies which authentication cookies are still valid. A cookie issued with an older value must be rejected.
+    /// </summary>
+    public int SessionVersion { get; private set; }
+
     // EF Core constructor
     private User()
     {
@@ -158,7 +163,13 @@ public class User : BaseEntity
         PasswordHash = newPasswordHash;
         FailedLoginAttempts = 0;
         LockoutEnd = null;
+        RevokeSessions();
     }
+
+    /// <summary>
+    /// Invalidates every session of the user on all devices.
+    /// </summary>
+    public void RevokeSessions() => SessionVersion++;
 
     public void Deactivate()
     {
@@ -166,6 +177,7 @@ public class User : BaseEntity
             throw new BusinessRuleValidationException(DomainErrors.User.AlreadyInactive);
 
         IsActive = false;
+        RevokeSessions();
     }
 
     public void Reactivate()
