@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.AppointmentConsentGrants.Commands.RevokeAppointmentConsentGrant;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -17,6 +18,7 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RevokeAppointmentConsentGrantCommandHandler _sut;
 
     public RevokeAppointmentConsentGrantCommandHandlerTests()
@@ -41,6 +43,7 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
             _fakeTime,
             _consentGrantRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -50,12 +53,15 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
     {
         // Arrange
         var grant = CreateGrant();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
 
         _fakeTime.Advance(TimeSpan.FromDays(10));
 
         var revokeTime = _fakeTime.GetUtcNow();
 
-        var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
+        var command = new RevokeAppointmentConsentGrantCommand(grant.Id);
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetPatientIdByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
@@ -68,7 +74,7 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.HasActiveSelfMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     grant.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -97,10 +103,7 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenGrantDoesNotExist()
     {
         // Arrange
-        var command = new RevokeAppointmentConsentGrantCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7());
 
         _consentGrantRepositoryMock
             .Setup(x =>
@@ -125,8 +128,12 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
     {
         // Arrange
         var grant = CreateGrant();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         _fakeTime.Advance(TimeSpan.FromDays(10));
-        var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
+        var command = new RevokeAppointmentConsentGrantCommand(grant.Id);
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetPatientIdByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
@@ -139,7 +146,7 @@ public class RevokeAppointmentConsentGrantCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.HasActiveSelfMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     grant.PatientId,
                     It.IsAny<CancellationToken>()
                 )

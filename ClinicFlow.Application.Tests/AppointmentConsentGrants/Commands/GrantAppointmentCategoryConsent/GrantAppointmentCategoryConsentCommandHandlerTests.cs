@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.AppointmentConsentGrants.Commands.GrantAppointmentCategoryConsent;
 using ClinicFlow.Application.Common.Utilities;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -20,6 +21,7 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
     private readonly Mock<IAppointmentConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GrantAppointmentCategoryConsentCommandHandler _sut;
 
     public GrantAppointmentCategoryConsentCommandHandlerTests()
@@ -45,6 +47,7 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
             _patientRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -55,6 +58,9 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -64,7 +70,6 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         var recipientMembership = CreateRecipientMembership(patient.Id);
 
         var command = new GrantAppointmentCategoryConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             ProtectedCategory.MentalHealthCounseling
@@ -132,6 +137,9 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -140,7 +148,6 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
 
         var recipientMembership = CreateRecipientMembership(patient.Id);
         var command = new GrantAppointmentCategoryConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             ProtectedCategory.MentalHealthCounseling
@@ -205,7 +212,6 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         var command = new GrantAppointmentCategoryConsentCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             ProtectedCategory.MentalHealthCounseling
         );
 
@@ -243,8 +249,11 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
     {
         // Arrange
         var patient = CreateMinorPatient();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new GrantAppointmentCategoryConsentCommand(
-            Guid.CreateVersion7(),
             patient.Id,
             Guid.CreateVersion7(),
             ProtectedCategory.MentalHealthCounseling
@@ -256,7 +265,7 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.GetActiveMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     command.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -294,13 +303,15 @@ public class GrantAppointmentCategoryConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
         var command = new GrantAppointmentCategoryConsentCommand(
-            requesterUserId,
             patient.Id,
             Guid.CreateVersion7(),
             ProtectedCategory.MentalHealthCounseling

@@ -12,10 +12,7 @@ public class RevokeAppointmentConsentGrantCommandValidatorTests
     public void Validate_ShouldNotHaveError_WhenCommandIsValid()
     {
         // Arrange
-        var command = new RevokeAppointmentConsentGrantCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7());
 
         // Act
         var result = _sut.TestValidate(command);
@@ -25,25 +22,10 @@ public class RevokeAppointmentConsentGrantCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new RevokeAppointmentConsentGrantCommand(Guid.Empty, Guid.CreateVersion7());
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenConsentGrantIdIsEmpty()
     {
         // Arrange
-        var command = new RevokeAppointmentConsentGrantCommand(Guid.CreateVersion7(), Guid.Empty);
+        var command = new RevokeAppointmentConsentGrantCommand(Guid.Empty);
 
         // Act
         var result = _sut.TestValidate(command);

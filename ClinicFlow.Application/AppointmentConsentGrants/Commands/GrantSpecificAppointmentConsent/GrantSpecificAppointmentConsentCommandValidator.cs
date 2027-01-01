@@ -8,9 +8,6 @@ public sealed class GrantSpecificAppointmentConsentCommandValidator
 {
     public GrantSpecificAppointmentConsentCommandValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.RecipientMembershipId)
             .NotEmpty()
