@@ -50,11 +50,8 @@ When refactoring or touching these constructors (e.g., converting them from `{}`
 
 #### Application Data Transfer Objects (DTOs)
 ```csharp
-public sealed record CancelAppointmentByDoctorCommand(
-    Guid AppointmentId,
-    Guid InitiatorUserId,
-    string? Reason
-) : IRequest;
+public sealed record CancelAppointmentByDoctorCommand(Guid AppointmentId, string? Reason)
+    : IRequest;
 ```
 
 These objects contain no behavior or business logic. Writing unit tests for them is unnecessary. If they are modified or introduced in a PR without being explicitly instantiated in a unit test, Codecov will report them as missing coverage.
