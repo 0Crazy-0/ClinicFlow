@@ -49,7 +49,7 @@ public class LoginUserCommandHandlerTests
         var result = await _sut.Handle(comamand, TestContext.Current.CancellationToken);
 
         // Assert
-        result.Should().Be(user.Id);
+        result.UserId.Should().Be(user.Id);
     }
 
     [Fact]
