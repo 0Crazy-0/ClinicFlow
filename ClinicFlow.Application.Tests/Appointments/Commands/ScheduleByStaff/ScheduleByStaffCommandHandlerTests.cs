@@ -134,6 +134,7 @@ public class ScheduleByStaffCommandHandlerTests
         capturedAppointment.PatientId.Should().Be(targetPatient.Id);
         capturedAppointment.AppointmentTypeId.Should().Be(appointmentType.Id);
         capturedAppointment.ScheduledDate.Should().Be(scheduledDate);
+        capturedAppointment.ScheduledByUserId.Should().Be(requesterUserId);
     }
 
     [Fact]
