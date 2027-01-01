@@ -7,7 +7,6 @@ public sealed class ChangePasswordCommandValidator : AbstractValidator<ChangePas
 {
     public ChangePasswordCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.CurrentPassword)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired);
