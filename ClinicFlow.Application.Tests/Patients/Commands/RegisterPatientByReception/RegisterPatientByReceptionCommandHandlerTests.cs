@@ -26,6 +26,7 @@ public class RegisterPatientByReceptionCommandHandlerTests
     private readonly Mock<ISsnHasher> _ssnHasherMock = new();
     private readonly Mock<IActivationCodeHasher> _activationCodeHasherMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RegisterPatientByReceptionCommandHandler _sut;
 
     public RegisterPatientByReceptionCommandHandlerTests()
@@ -54,6 +55,7 @@ public class RegisterPatientByReceptionCommandHandlerTests
             _activationCodeRepositoryMock.Object,
             _ssnHasherMock.Object,
             _activationCodeHasherMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -62,6 +64,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterPatient_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: "1234");
         Patient? capturedPatient = null;
         User? capturedUser = null;
@@ -146,7 +152,7 @@ public class RegisterPatientByReceptionCommandHandlerTests
 
         capturedActivationCode.UserId.Should().Be(capturedUser.Id);
         capturedActivationCode.CodeHash.Should().Be("hashed-activation-code");
-        capturedActivationCode.IssuedByUserId.Should().Be(command.ReceptionistUserId);
+        capturedActivationCode.IssuedByUserId.Should().Be(requesterUserId);
         capturedActivationCode.IssuedAt.Should().Be(_fakeTime.GetUtcNow());
     }
 
@@ -154,6 +160,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldCallRepositoriesAndSaveChanges_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: "1234");
         var fullName = PersonName.Create(command.FirstName, command.MiddleName, command.LastName);
         var expectedLockKey = DeterministicKeyGenerator.FromValue(
@@ -227,6 +237,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterPatient_WhenPatientIsAtMinimumSelfMembershipAge()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var minAgeDateOfBirth = DateOnly
             .FromDateTime(_fakeTime.GetLocalNow().DateTime)
             .AddYears(-PatientRegistrationService.MinimumSelfMembershipAge);
@@ -291,6 +305,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterPatientWithoutSsnHash_WhenSsnLast4IsNull()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: null);
         var candidate = CreateLowScoreCandidate(command, ssnLast4Hash: null);
         Patient? capturedPatient = null;
@@ -353,6 +371,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterPatient_WhenCandidateSsnDoesNotMatch()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: "1234");
         var candidate = CreateLowScoreCandidate(command, ssnLast4Hash: "hash-match");
         Patient? capturedPatient = null;
@@ -539,6 +561,10 @@ public class RegisterPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenSuspectedDuplicateMatchesSsn()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: "1234");
         var candidate = CreateLowScoreCandidate(command, ssnLast4Hash: "hash-match");
 
@@ -599,7 +625,6 @@ public class RegisterPatientByReceptionCommandHandlerTests
         string? duplicateOverrideReason = null
     ) =>
         new(
-            Guid.CreateVersion7(),
             "Twilight",
             null,
             "Sparkle",

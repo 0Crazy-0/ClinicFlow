@@ -21,6 +21,7 @@ public sealed class RegisterMinorPatientByReceptionCommandHandler(
     IPatientRepository patientRepository,
     IFamilyMembershipRepository familyMembershipRepository,
     ISsnHasher ssnHasher,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RegisterMinorPatientByReceptionCommand, Guid>
 {
@@ -129,7 +130,7 @@ public sealed class RegisterMinorPatientByReceptionCommandHandler(
                         GuardianPatient = guardianPatient,
                         GuardianSelfMembership = guardianSelfMembership,
                         ActiveFamilyMemberCount = activeFamilyMemberCount,
-                        ReceptionistUserId = request.ReceptionistUserId,
+                        ReceptionistUserId = currentUser.UserId,
                         ReferenceTime = referenceTime,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
                     }

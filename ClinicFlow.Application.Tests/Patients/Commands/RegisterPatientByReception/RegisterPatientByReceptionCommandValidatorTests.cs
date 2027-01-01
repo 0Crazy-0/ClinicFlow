@@ -50,21 +50,6 @@ public class RegisterPatientByReceptionCommandValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Fact]
-    public void Validate_ShouldHaveError_WhenReceptionistUserIdIsEmpty()
-    {
-        // Arrange
-        var command = CreateCommand() with { ReceptionistUserId = Guid.Empty };
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.ReceptionistUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -573,7 +558,6 @@ public class RegisterPatientByReceptionCommandValidatorTests
 
     private static RegisterPatientByReceptionCommand CreateCommand() =>
         new(
-            Guid.CreateVersion7(),
             "Trixie",
             MiddleName: null,
             "test",

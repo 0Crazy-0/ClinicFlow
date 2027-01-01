@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Patients.Commands.CorrectBiologicalSexByDoctor;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -19,6 +20,7 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly CorrectBiologicalSexByDoctorCommandHandler _sut;
 
     public CorrectBiologicalSexByDoctorCommandHandlerTests()
@@ -31,6 +33,7 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
             _fakeTime,
             _patientRepositoryMock.Object,
             _doctorRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -45,16 +48,14 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var doctor = CreateDoctor(initiatorUserId);
         var patient = CreatePatient(currentSex);
         var reason = "reason";
 
-        var request = new CorrectBiologicalSexByDoctorCommand(
-            patient.Id,
-            initiatorUserId,
-            correctedSex,
-            reason
-        );
+        var request = new CorrectBiologicalSexByDoctorCommand(patient.Id, correctedSex, reason);
 
         _patientRepositoryMock
             .Setup(x => x.GetByIdAsync(patient.Id, It.IsAny<CancellationToken>()))
@@ -96,7 +97,6 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
         // Arrange
         var request = new CorrectBiologicalSexByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             BiologicalSex.Female,
             "reason"
         );
@@ -130,10 +130,12 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var patient = CreatePatient(BiologicalSex.Male);
         var request = new CorrectBiologicalSexByDoctorCommand(
             patient.Id,
-            initiatorUserId,
             BiologicalSex.Female,
             "reason"
         );
@@ -171,11 +173,13 @@ public class CorrectBiologicalSexByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
         var doctor = CreateDoctor(initiatorUserId);
         var patient = CreatePatient(BiologicalSex.Male);
         var request = new CorrectBiologicalSexByDoctorCommand(
             patient.Id,
-            initiatorUserId,
             BiologicalSex.Male,
             "No change"
         );

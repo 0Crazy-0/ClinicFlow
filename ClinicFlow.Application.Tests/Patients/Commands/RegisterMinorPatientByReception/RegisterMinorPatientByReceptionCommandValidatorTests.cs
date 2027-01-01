@@ -49,21 +49,6 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
         result.ShouldNotHaveAnyValidationErrors();
     }
 
-    [Fact]
-    public void Validate_ShouldHaveError_WhenReceptionistUserIdIsEmpty()
-    {
-        // Arrange
-        var command = CreateCommand() with { ReceptionistUserId = Guid.Empty };
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.ReceptionistUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -493,7 +478,6 @@ public class RegisterMinorPatientByReceptionCommandValidatorTests
 
     private RegisterMinorPatientByReceptionCommand CreateCommand() =>
         new(
-            Guid.CreateVersion7(),
             "Princess Celestia",
             MiddleName: "Test",
             "Test",

@@ -4,7 +4,6 @@ using MediatR;
 namespace ClinicFlow.Application.Patients.Commands.RegisterPatientByReception;
 
 public sealed record RegisterPatientByReceptionCommand(
-    Guid ReceptionistUserId,
     string FirstName,
     string? MiddleName,
     string LastName,

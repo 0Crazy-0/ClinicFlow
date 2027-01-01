@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,6 +12,7 @@ public sealed class CorrectBiologicalSexByDoctorCommandHandler(
     TimeProvider timeProvider,
     IPatientRepository patientRepository,
     IDoctorRepository doctorRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CorrectBiologicalSexByDoctorCommand>
 {
@@ -28,13 +30,13 @@ public sealed class CorrectBiologicalSexByDoctorCommandHandler(
             );
 
         var initiatorDoctor = await doctorRepository.GetByUserIdAsync(
-            request.InitiatorUserId,
+            currentUser.UserId,
             cancellationToken
         )
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
-                request.InitiatorUserId
+                currentUser.UserId
             );
 
         patient.CorrectBiologicalSex(

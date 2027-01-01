@@ -16,7 +16,6 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             BiologicalSex.Female,
             "reason"
         );
@@ -34,7 +33,6 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
             Guid.Empty,
-            Guid.CreateVersion7(),
             BiologicalSex.Female,
             "reason"
         );
@@ -49,31 +47,10 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new CorrectBiologicalSexByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            BiologicalSex.Female,
-            "reason"
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenCorrectedSexIsInvalid()
     {
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             (BiologicalSex)999,
             "reason"
@@ -93,7 +70,6 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
     {
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             BiologicalSex.Unspecified,
             "reason"
@@ -117,7 +93,6 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             BiologicalSex.Female,
             reason!
         );
@@ -136,7 +111,6 @@ public class CorrectBiologicalSexByDoctorCommandValidatorTests
     {
         // Arrange
         var command = new CorrectBiologicalSexByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             BiologicalSex.Female,
             new string('A', Patient.MaxCorrectionReasonLength + 1)
