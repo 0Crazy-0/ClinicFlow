@@ -7,7 +7,7 @@ namespace ClinicFlow.Application.Interfaces;
 /// </summary>
 public interface ICurrentUserService
 {
-    Guid Id { get; }
+    Guid UserId { get; }
 
     string Email { get; }
 

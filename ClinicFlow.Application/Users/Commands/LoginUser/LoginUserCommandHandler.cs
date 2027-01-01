@@ -13,10 +13,13 @@ public sealed class LoginUserCommandHandler(
     IUserRepository userRepository,
     IPasswordHasherService passwordHasherService,
     IUnitOfWork unitOfWork
-) : IRequestHandler<LoginUserCommand, Guid>
+) : IRequestHandler<LoginUserCommand, LoginUserResult>
 {
     /// <inheritdoc />
-    public async Task<Guid> Handle(LoginUserCommand request, CancellationToken cancellationToken)
+    public async Task<LoginUserResult> Handle(
+        LoginUserCommand request,
+        CancellationToken cancellationToken
+    )
     {
         var user = await userRepository.GetByEmailAsync(request.Email, cancellationToken)
             ?? throw new BusinessRuleValidationException(DomainErrors.User.InvalidCredentials);
@@ -37,6 +40,6 @@ public sealed class LoginUserCommandHandler(
         if (!authenticated)
             throw new BusinessRuleValidationException(DomainErrors.User.InvalidCredentials);
 
-        return user.Id;
+        return new LoginUserResult(user.Id, user.Email.Value, user.Role, user.SessionVersion);
     }
 }
