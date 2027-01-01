@@ -16,7 +16,6 @@ public class ChangeAccessLevelCommandValidatorTests
         var command = new ChangeAccessLevelCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             FamilyMembershipAccessLevel.Restricted
         );
 
@@ -28,31 +27,10 @@ public class ChangeAccessLevelCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new ChangeAccessLevelCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            FamilyMembershipAccessLevel.Restricted
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenTargetUserIdIsEmpty()
     {
         // Arrange
         var command = new ChangeAccessLevelCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             FamilyMembershipAccessLevel.Restricted
@@ -72,7 +50,6 @@ public class ChangeAccessLevelCommandValidatorTests
     {
         // Arrange
         var command = new ChangeAccessLevelCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.Empty,
             FamilyMembershipAccessLevel.Restricted
@@ -94,7 +71,6 @@ public class ChangeAccessLevelCommandValidatorTests
         var command = new ChangeAccessLevelCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             (FamilyMembershipAccessLevel)999
         );
 
@@ -112,7 +88,6 @@ public class ChangeAccessLevelCommandValidatorTests
     {
         // Arrange
         var command = new ChangeAccessLevelCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             FamilyMembershipAccessLevel.Unspecified

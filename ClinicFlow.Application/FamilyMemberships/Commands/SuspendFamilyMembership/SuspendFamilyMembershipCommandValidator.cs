@@ -10,9 +10,6 @@ public sealed class SuspendFamilyMembershipCommandValidator
     public SuspendFamilyMembershipCommandValidator()
     {
         RuleFor(x => x.MembershipId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.Reason)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired)

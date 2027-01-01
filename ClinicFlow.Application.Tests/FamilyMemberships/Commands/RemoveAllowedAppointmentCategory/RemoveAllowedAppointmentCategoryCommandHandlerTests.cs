@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.RemoveAllowedAppointmentCategory;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -18,6 +19,7 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RemoveAllowedAppointmentCategoryCommandHandler _sut;
 
     public RemoveAllowedAppointmentCategoryCommandHandlerTests()
@@ -26,6 +28,7 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,6 +38,9 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var targetUserId = Guid.CreateVersion7();
         var patient = Patient.CreateProfile(
             PersonName.Create("Jane", null, "Doe"),
@@ -55,7 +61,6 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
         );
 
         var command = new RemoveAllowedAppointmentCategoryCommand(
-            requesterUserId,
             targetUserId,
             patient.Id,
             AppointmentCategory.Pediatrics
@@ -94,6 +99,9 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var targetUserId = Guid.CreateVersion7();
         var patient = Patient.CreateProfile(
             PersonName.Create("John", null, "Doe"),
@@ -115,7 +123,6 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
         );
 
         var command = new RemoveAllowedAppointmentCategoryCommand(
-            requesterUserId,
             targetUserId,
             patient.Id,
             AppointmentCategory.Pediatrics
@@ -156,12 +163,10 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenTargetMembershipDoesNotExist()
     {
         // Arrange
-        var requesterUserId = Guid.CreateVersion7();
         var targetUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
 
         var command = new RemoveAllowedAppointmentCategoryCommand(
-            requesterUserId,
             targetUserId,
             patientId,
             AppointmentCategory.Pediatrics
@@ -202,13 +207,11 @@ public class RemoveAllowedAppointmentCategoryCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenPatientDoesNotExist()
     {
         // Arrange
-        var requesterUserId = Guid.CreateVersion7();
         var targetUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
         var membership = CreateRestrictedMembership(patientId, targetUserId);
 
         var command = new RemoveAllowedAppointmentCategoryCommand(
-            requesterUserId,
             targetUserId,
             patientId,
             AppointmentCategory.Pediatrics

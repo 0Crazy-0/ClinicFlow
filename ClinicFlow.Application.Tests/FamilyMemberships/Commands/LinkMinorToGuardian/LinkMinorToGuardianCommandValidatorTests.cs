@@ -16,7 +16,6 @@ public class LinkMinorToGuardianCommandValidatorTests
         var command = new LinkMinorToGuardianCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             PatientRelationship.Parent,
             LegalAuthorityType.Parent
         );
@@ -29,32 +28,10 @@ public class LinkMinorToGuardianCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenReceptionistUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new LinkMinorToGuardianCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.ReceptionistUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenMinorPatientIdIsEmpty()
     {
         // Arrange
         var command = new LinkMinorToGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             PatientRelationship.Parent,
@@ -75,7 +52,6 @@ public class LinkMinorToGuardianCommandValidatorTests
     {
         // Arrange
         var command = new LinkMinorToGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.Empty,
             PatientRelationship.Parent,
@@ -98,7 +74,6 @@ public class LinkMinorToGuardianCommandValidatorTests
         var command = new LinkMinorToGuardianCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             (PatientRelationship)999,
             LegalAuthorityType.Parent
         );
@@ -117,7 +92,6 @@ public class LinkMinorToGuardianCommandValidatorTests
     {
         // Arrange
         var command = new LinkMinorToGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             PatientRelationship.Parent,

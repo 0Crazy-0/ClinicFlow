@@ -8,9 +8,6 @@ public sealed class AddAllowedAppointmentCategoryCommandValidator
 {
     public AddAllowedAppointmentCategoryCommandValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.TargetUserId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.Category).IsInEnum().WithMessage(DomainErrors.Validation.InvalidEnumValue);

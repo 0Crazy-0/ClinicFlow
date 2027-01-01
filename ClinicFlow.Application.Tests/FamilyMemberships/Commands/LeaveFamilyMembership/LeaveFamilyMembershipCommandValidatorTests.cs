@@ -12,10 +12,7 @@ public class LeaveFamilyMembershipCommandValidatorTests
     public void Validate_ShouldBeValid_WhenAllPropertiesAreProvidedAndValid()
     {
         // Arrange
-        var command = new LeaveFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new LeaveFamilyMembershipCommand(Guid.CreateVersion7());
 
         // Act
         var result = _sut.TestValidate(command);
@@ -25,25 +22,10 @@ public class LeaveFamilyMembershipCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new LeaveFamilyMembershipCommand(Guid.Empty, Guid.CreateVersion7());
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.UserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenPatientIdIsEmpty()
     {
         // Arrange
-        var command = new LeaveFamilyMembershipCommand(Guid.CreateVersion7(), Guid.Empty);
+        var command = new LeaveFamilyMembershipCommand(Guid.Empty);
 
         // Act
         var result = _sut.TestValidate(command);

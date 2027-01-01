@@ -1,12 +1,12 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.ReactivateFamilyMembership;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -15,9 +15,9 @@ namespace ClinicFlow.Application.Tests.FamilyMemberships.Commands.ReactivateFami
 public class ReactivateFamilyMembershipCommandHandlerTests
 {
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
-    private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ReactivateFamilyMembershipCommandHandler _sut;
 
     public ReactivateFamilyMembershipCommandHandlerTests()
@@ -40,8 +40,8 @@ public class ReactivateFamilyMembershipCommandHandlerTests
 
         _sut = new ReactivateFamilyMembershipCommandHandler(
             _familyMembershipRepositoryMock.Object,
-            _userRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -51,8 +51,13 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateSuspendedMembership();
-        var initiator = CreateAdminUser();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, initiator.Id);
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -61,10 +66,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -95,10 +96,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
         _familyMembershipRepositoryMock.Verify(
             x =>
                 x.HasActiveSelfMembershipByUserIdAsync(
@@ -127,10 +124,7 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
     {
         // Arrange
-        var command = new ReactivateFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new ReactivateFamilyMembershipCommand(Guid.CreateVersion7());
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -162,10 +156,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
                 ),
             Times.Never
         );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
         _familyMembershipRepositoryMock.Verify(
             x =>
                 x.HasActiveSelfMembershipByUserIdAsync(
@@ -186,7 +176,7 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateSuspendedMembership();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, Guid.CreateVersion7());
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -211,74 +201,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         );
         _familyMembershipRepositoryMock.Verify(
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        _familyMembershipRepositoryMock.Verify(
-            x =>
-                x.HasActiveSelfMembershipByUserIdAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
-        _familyMembershipRepositoryMock.Verify(
-            x => x.CountActiveFamilyMembersAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        _unitOfWorkMock.Verify(
-            x =>
-                x.ExecuteWithLockAsync(
-                    membership.UserId,
-                    It.IsAny<Func<CancellationToken, Task>>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
-        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenInitiatorDoesNotExist()
-    {
-        // Arrange
-        var membership = CreateSuspendedMembership();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, Guid.CreateVersion7());
-
-        _familyMembershipRepositoryMock
-            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(membership.UserId);
-
-        _familyMembershipRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((User?)null);
-
-        // Act
-        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(User));
-
-        _familyMembershipRepositoryMock.Verify(
-            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _familyMembershipRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _familyMembershipRepositoryMock.Verify(
@@ -310,12 +232,13 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateSuspendedMembership();
-        var initiator = User.CreatePending(
-            EmailAddress.Create("patient@clinic.com"),
-            PhoneNumber.Create("555-1234")
-        );
+        var requesterUserId = Guid.CreateVersion7();
 
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, initiator.Id);
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Patient);
+
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -324,10 +247,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -369,8 +288,13 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateMembership();
-        var initiator = CreateAdminUser();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, initiator.Id);
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -379,10 +303,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -424,8 +344,13 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateSuspendedMembership();
-        var initiator = CreateAdminUser();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, initiator.Id);
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -434,10 +359,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -479,8 +400,13 @@ public class ReactivateFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateSuspendedMembership();
-        var initiator = CreateAdminUser();
-        var command = new ReactivateFamilyMembershipCommand(membership.Id, initiator.Id);
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new ReactivateFamilyMembershipCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -489,10 +415,6 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -550,13 +472,4 @@ public class ReactivateFamilyMembershipCommandHandlerTests
         );
         return membership;
     }
-
-    private User CreateAdminUser() =>
-        User.Create(
-            EmailAddress.Create("CozyGlow@clinic.com"),
-            "hashedpassword123",
-            PhoneNumber.Create("555-1234"),
-            UserRole.Admin,
-            _fakeTime.GetUtcNow()
-        );
 }

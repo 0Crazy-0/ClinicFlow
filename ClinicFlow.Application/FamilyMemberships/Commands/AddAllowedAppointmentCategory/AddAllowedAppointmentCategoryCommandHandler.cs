@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -13,6 +14,7 @@ public sealed class AddAllowedAppointmentCategoryCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IPatientRepository patientRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<AddAllowedAppointmentCategoryCommand>
 {
@@ -41,7 +43,7 @@ public sealed class AddAllowedAppointmentCategoryCommandHandler(
             );
 
         var requesterIsPatientsSelf = await familyMembershipRepository.HasActiveSelfMembershipAsync(
-            request.RequesterUserId,
+            currentUser.UserId,
             request.PatientId,
             cancellationToken
         );
@@ -51,7 +53,7 @@ public sealed class AddAllowedAppointmentCategoryCommandHandler(
             {
                 TargetPatient = patient,
                 ReferenceTime = timeProvider.GetLocalNow(),
-                RequesterUserId = request.RequesterUserId,
+                RequesterUserId = currentUser.UserId,
                 TargetUserId = request.TargetUserId,
                 RequesterIsPatientsSelf = requesterIsPatientsSelf,
             }

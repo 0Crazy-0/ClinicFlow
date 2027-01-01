@@ -4,7 +4,6 @@ using MediatR;
 namespace ClinicFlow.Application.FamilyMemberships.Commands.LinkMinorToGuardian;
 
 public sealed record LinkMinorToGuardianCommand(
-    Guid ReceptionistUserId,
     Guid MinorPatientId,
     Guid GuardianUserId,
     PatientRelationship Relationship,

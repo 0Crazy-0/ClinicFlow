@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.ChangeAccessLevel;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -18,6 +19,7 @@ public class ChangeAccessLevelCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ChangeAccessLevelCommandHandler _sut;
 
     public ChangeAccessLevelCommandHandlerTests()
@@ -26,6 +28,7 @@ public class ChangeAccessLevelCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,6 +38,9 @@ public class ChangeAccessLevelCommandHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var targetUserId = Guid.CreateVersion7();
         var patient = Patient.CreateProfile(
             PersonName.Create("Jane", null, "Doe"),
@@ -51,7 +57,6 @@ public class ChangeAccessLevelCommandHandlerTests
         var membership = CreateFamilyMembership(patient.Id, targetUserId);
 
         var command = new ChangeAccessLevelCommand(
-            requesterUserId,
             targetUserId,
             patient.Id,
             FamilyMembershipAccessLevel.Restricted
@@ -90,6 +95,9 @@ public class ChangeAccessLevelCommandHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var targetUserId = Guid.CreateVersion7();
         var patient = Patient.CreateProfile(
             PersonName.Create("John", null, "Doe"),
@@ -106,7 +114,6 @@ public class ChangeAccessLevelCommandHandlerTests
         var membership = CreateFamilyMembership(patient.Id, targetUserId);
 
         var command = new ChangeAccessLevelCommand(
-            requesterUserId,
             targetUserId,
             patient.Id,
             FamilyMembershipAccessLevel.Restricted
@@ -147,12 +154,10 @@ public class ChangeAccessLevelCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenTargetMembershipDoesNotExist()
     {
         // Arrange
-        var requesterUserId = Guid.CreateVersion7();
         var targetUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
 
         var command = new ChangeAccessLevelCommand(
-            requesterUserId,
             targetUserId,
             patientId,
             FamilyMembershipAccessLevel.Restricted
@@ -193,13 +198,11 @@ public class ChangeAccessLevelCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenPatientDoesNotExist()
     {
         // Arrange
-        var requesterUserId = Guid.CreateVersion7();
         var targetUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
         var membership = CreateFamilyMembership(patientId, targetUserId);
 
         var command = new ChangeAccessLevelCommand(
-            requesterUserId,
             targetUserId,
             patientId,
             FamilyMembershipAccessLevel.Restricted

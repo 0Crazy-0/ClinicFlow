@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -18,6 +19,7 @@ public sealed class LinkMinorToGuardianCommandHandler(
     TimeProvider timeProvider,
     IPatientRepository patientRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<LinkMinorToGuardianCommand>
 {
@@ -123,7 +125,7 @@ public sealed class LinkMinorToGuardianCommandHandler(
                         GuardianPatient = guardianPatient,
                         GuardianSelfMembership = guardianSelfMembership,
                         ActiveFamilyMemberCount = activeFamilyMemberCount,
-                        ReceptionistUserId = request.ReceptionistUserId,
+                        ReceptionistUserId = currentUser.UserId,
                         ReferenceTime = timeProvider.GetUtcNow(),
                         ClinicTimeZone = timeProvider.LocalTimeZone,
                     }

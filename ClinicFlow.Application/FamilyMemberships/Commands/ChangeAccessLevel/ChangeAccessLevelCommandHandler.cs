@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -13,6 +14,7 @@ public sealed class ChangeAccessLevelCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IPatientRepository patientRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ChangeAccessLevelCommand>
 {
@@ -38,7 +40,7 @@ public sealed class ChangeAccessLevelCommandHandler(
             );
 
         var requesterIsPatientsSelf = await familyMembershipRepository.HasActiveSelfMembershipAsync(
-            request.RequesterUserId,
+            currentUser.UserId,
             request.PatientId,
             cancellationToken
         );
@@ -50,7 +52,7 @@ public sealed class ChangeAccessLevelCommandHandler(
             {
                 TargetPatient = patient,
                 ReferenceTime = referenceTime,
-                RequesterUserId = request.RequesterUserId,
+                RequesterUserId = currentUser.UserId,
                 TargetUserId = request.TargetUserId,
                 RequesterIsPatientsSelf = requesterIsPatientsSelf,
             }

@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,6 +12,7 @@ public sealed class RevokeFamilyMemberCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IAppointmentRepository appointmentRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RevokeFamilyMemberCommand>
 {
@@ -71,7 +73,7 @@ public sealed class RevokeFamilyMemberCommandHandler(
                     );
 
                 target.Revoke(
-                    request.RequesterUserId,
+                    currentUser.UserId,
                     patientHasOwnSelfMembership,
                     hasUpcomingAppointmentRequiringGuardianForMinor,
                     timeProvider.GetUtcNow()
