@@ -5,7 +5,6 @@ using MediatR;
 namespace ClinicFlow.Application.Patients.Queries.PreCheckPatientDuplicates;
 
 public sealed record PreCheckPatientDuplicatesQuery(
-    Guid ReceptionistUserId,
     string FirstName,
     string LastName,
     DateOnly DateOfBirth,

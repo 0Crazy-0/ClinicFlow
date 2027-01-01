@@ -10,9 +10,6 @@ public sealed class PreCheckMinorPatientDuplicatesQueryValidator
 {
     public PreCheckMinorPatientDuplicatesQueryValidator(TimeProvider timeProvider)
     {
-        RuleFor(x => x.ReceptionistUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.FirstName)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.ValueRequired)

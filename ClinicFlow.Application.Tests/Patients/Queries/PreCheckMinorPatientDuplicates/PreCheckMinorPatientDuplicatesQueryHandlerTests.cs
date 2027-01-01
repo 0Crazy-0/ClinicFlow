@@ -434,7 +434,6 @@ public class PreCheckMinorPatientDuplicatesQueryHandlerTests
 
     private static PreCheckMinorPatientDuplicatesQuery CreateQuery(string? ssnLast4 = null) =>
         new(
-            Guid.CreateVersion7(),
             "Fluttershy",
             "Tests",
             new DateOnly(2010, 5, 15),
