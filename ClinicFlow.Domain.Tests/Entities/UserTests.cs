@@ -551,6 +551,7 @@ public class UserTests
         user.PasswordHash.Should().Be(newHash);
         user.FailedLoginAttempts.Should().Be(0);
         user.LockoutEnd.Should().BeNull();
+        user.SessionVersion.Should().Be(1);
     }
 
     [Fact]
@@ -637,6 +638,20 @@ public class UserTests
 
         // Assert
         user.IsActive.Should().BeFalse();
+        user.SessionVersion.Should().Be(1);
+    }
+
+    [Fact]
+    public void RevokeSessions_ShouldIncrementSessionVersion()
+    {
+        // Arrange
+        var user = CreateUser();
+
+        // Act
+        user.RevokeSessions();
+
+        // Assert
+        user.SessionVersion.Should().Be(1);
     }
 
     [Fact]
