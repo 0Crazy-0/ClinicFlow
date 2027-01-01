@@ -17,7 +17,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225220935_AddFamilyMembershipSuspension";
+    public override string LastMigrationId => "20270101184119_AddSessionVersionToUser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -950,6 +950,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("bigint");
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(sequenceNumber);
+
+                b.Property<int>("SessionVersion")
+                    .HasColumnType("integer");
 
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()
