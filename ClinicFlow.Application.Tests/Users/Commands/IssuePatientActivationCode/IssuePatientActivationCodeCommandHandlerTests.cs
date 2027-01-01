@@ -23,6 +23,7 @@ public class IssuePatientActivationCodeCommandHandlerTests
         new();
     private readonly Mock<IActivationCodeHasher> _activationCodeHasherMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly IssuePatientActivationCodeCommandHandler _sut;
 
     public IssuePatientActivationCodeCommandHandlerTests()
@@ -50,6 +51,7 @@ public class IssuePatientActivationCodeCommandHandlerTests
             _userRepositoryMock.Object,
             _patientActivationCodeRepositoryMock.Object,
             _activationCodeHasherMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -58,6 +60,10 @@ public class IssuePatientActivationCodeCommandHandlerTests
     public async Task Handle_ShouldIssueActivationCode_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var accountUser = CreatePendingUser();
         var membership = CreateSelfMembership(patient.Id, accountUser.Id);
@@ -102,7 +108,7 @@ public class IssuePatientActivationCodeCommandHandlerTests
         capturedCode.UserId.Should().Be(accountUser.Id);
         capturedCode.CodeHash.Should().Be("hashed-activation-code");
         capturedCode.SupersededAt.Should().Be(null);
-        capturedCode.IssuedByUserId.Should().Be(command.ReceptionistUserId);
+        capturedCode.IssuedByUserId.Should().Be(requesterUserId);
         capturedCode.IssuedAt.Should().Be(_fakeTime.GetUtcNow());
         capturedCode
             .ExpiresAt.Should()
@@ -113,6 +119,10 @@ public class IssuePatientActivationCodeCommandHandlerTests
     public async Task Handle_ShouldCallRepositoriesAndSaveChanges_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var accountUser = CreatePendingUser();
         var membership = CreateSelfMembership(patient.Id, accountUser.Id);
@@ -184,6 +194,10 @@ public class IssuePatientActivationCodeCommandHandlerTests
     public async Task Handle_ShouldSupersedeExistingActiveCode_WhenActiveCodeExists()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatient();
         var accountUser = CreatePendingUser();
         var membership = CreateSelfMembership(patient.Id, accountUser.Id);
@@ -486,7 +500,7 @@ public class IssuePatientActivationCodeCommandHandlerTests
     }
 
     private static IssuePatientActivationCodeCommand CreateCommand(Guid patientId) =>
-        new(Guid.CreateVersion7(), patientId);
+        new(patientId);
 
     private Patient CreatePatient() =>
         Patient.CreateProfile(

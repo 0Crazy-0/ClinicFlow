@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Application.MedicalRecords.Queries.GetFamilyMemberMedicalRecordsByPatientId;
 using ClinicFlow.Domain.Common;
@@ -19,6 +20,7 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     private readonly Mock<IMedicalRecordRepository> _medicalRecordRepositoryMock = new();
     private readonly Mock<IMedicalRecordConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetFamilyMemberMedicalRecordsByPatientIdQueryHandler _sut;
 
     public GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests()
@@ -28,7 +30,8 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
             _patientRepositoryMock.Object,
             _medicalRecordRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
-            _fakeTime
+            _fakeTime,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -37,13 +40,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatientWithAge(30);
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patient.Id,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patient.Id, 1, 10);
 
         var membership = CreateMembership(
             patient.Id,
@@ -130,13 +131,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatientWithAge(DomainRules.AdultAge);
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patient.Id,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patient.Id, 1, 10);
 
         var membership = CreateMembership(
             patient.Id,
@@ -206,13 +205,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatientWithAge(17);
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patient.Id,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patient.Id, 1, 10);
 
         var membership = CreateMembership(
             patient.Id,
@@ -304,13 +301,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatientWithAge(13);
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patient.Id,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patient.Id, 1, 10);
 
         var membership = CreateMembership(patient.Id, requesterUserId, accessLevel);
 
@@ -355,13 +350,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreatePatientWithAge(13);
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patient.Id,
-            2,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patient.Id, 2, 10);
 
         var membership = CreateMembership(
             patient.Id,
@@ -481,13 +474,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -540,13 +531,11 @@ public class GetFamilyMemberMedicalRecordsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetFamilyMemberMedicalRecordsByPatientIdQuery(patientId, 1, 10);
 
         var membership = CreateMembership(
             patientId,

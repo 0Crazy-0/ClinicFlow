@@ -247,8 +247,18 @@ public class MedicalEncounterServiceTests
         var detail1 = DynamicClinicalDetail.Create("Test1", "{}");
         var detail2 = DynamicClinicalDetail.Create("Test2", "{}");
 
-        _sut.AppendClinicalDetail(record, detail1, CreateFormTemplate("Test1"));
-        _sut.AppendClinicalDetail(record, detail2, CreateFormTemplate("Test2"));
+        var doctor = CreateDoctor(doctorId);
+
+        _sut.AppendClinicalDetail(
+            record,
+            detail1,
+            CreateClinicalDetailContext(doctor, CreateFormTemplate("Test1"))
+        );
+        _sut.AppendClinicalDetail(
+            record,
+            detail2,
+            CreateClinicalDetailContext(doctor, CreateFormTemplate("Test2"))
+        );
 
         var context = new MedicalEncounterContext
         {
@@ -305,7 +315,13 @@ public class MedicalEncounterServiceTests
         var appointmentType = CreateAppointmentType();
         var detail = DynamicClinicalDetail.Create("Test1", "{}");
 
-        _sut.AppendClinicalDetail(record, detail, CreateFormTemplate("Test1"));
+        var doctor = CreateDoctor(doctorId);
+
+        _sut.AppendClinicalDetail(
+            record,
+            detail,
+            CreateClinicalDetailContext(doctor, CreateFormTemplate("Test1"))
+        );
 
         var context = new MedicalEncounterContext
         {
@@ -330,13 +346,16 @@ public class MedicalEncounterServiceTests
     [Fact]
     public void AppendClinicalDetail_ShouldThrowArgumentNullException_WhenRecordIsNull()
     {
-        // Arrange & Act
+        // Arrange
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(Guid.CreateVersion7()),
+            CreateFormTemplate()
+        );
+
+        // Act
         var act = () =>
-            _sut.AppendClinicalDetail(
-                null!,
-                DynamicClinicalDetail.Create("Test1", "{}"),
-                CreateFormTemplate()
-            );
+            _sut.AppendClinicalDetail(null!, DynamicClinicalDetail.Create("Test1", "{}"), context);
+
         // Assert
         act.Should().Throw<ArgumentNullException>();
     }
@@ -346,9 +365,48 @@ public class MedicalEncounterServiceTests
     {
         // Arrange
         var record = CreateMedicalRecord();
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(record.DoctorId),
+            CreateFormTemplate()
+        );
 
         // Act
-        var act = () => _sut.AppendClinicalDetail(record, null!, CreateFormTemplate());
+        var act = () => _sut.AppendClinicalDetail(record, null!, context);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void AppendClinicalDetail_ShouldThrowArgumentNullException_WhenContextIsNull()
+    {
+        // Arrange
+        var record = CreateMedicalRecord();
+
+        // Act
+        var act = () =>
+            _sut.AppendClinicalDetail(record, DynamicClinicalDetail.Create("Test1", "{}"), null!);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void AppendClinicalDetail_ShouldThrowArgumentNullException_WhenInitiatorDoctorIsNull()
+    {
+        // Arrange
+        var record = CreateMedicalRecord();
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(record.DoctorId),
+            CreateFormTemplate()
+        ) with
+        {
+            InitiatorDoctor = null!,
+        };
+
+        // Act
+        var act = () =>
+            _sut.AppendClinicalDetail(record, DynamicClinicalDetail.Create("Test1", "{}"), context);
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
@@ -359,12 +417,40 @@ public class MedicalEncounterServiceTests
     {
         // Arrange
         var record = CreateMedicalRecord();
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(record.DoctorId),
+            CreateFormTemplate()
+        ) with
+        {
+            Template = null!,
+        };
 
         // Act
         var act = () =>
-            _sut.AppendClinicalDetail(record, DynamicClinicalDetail.Create("Test1", "{}"), null!);
+            _sut.AppendClinicalDetail(record, DynamicClinicalDetail.Create("Test1", "{}"), context);
+
         // Assert
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void AppendClinicalDetail_ShouldThrowBusinessRuleValidationException_WhenDoctorMismatch()
+    {
+        // Arrange
+        var record = CreateMedicalRecord();
+        var detail = DynamicClinicalDetail.Create("Test1", "{}");
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(Guid.CreateVersion7()),
+            CreateFormTemplate("Test1")
+        );
+
+        // Act
+        var act = () => _sut.AppendClinicalDetail(record, detail, context);
+
+        // Assert
+        act.Should()
+            .Throw<BusinessRuleValidationException>()
+            .WithMessage(DomainErrors.MedicalEncounter.DoctorMismatch);
     }
 
     [Fact]
@@ -373,10 +459,13 @@ public class MedicalEncounterServiceTests
         // Arrange
         var record = CreateMedicalRecord();
         var detail = DynamicClinicalDetail.Create("Test1", "{}");
-        var template = CreateFormTemplate("DifferentCode");
+        var context = CreateClinicalDetailContext(
+            CreateDoctor(record.DoctorId),
+            CreateFormTemplate("DifferentCode")
+        );
 
         // Act
-        var act = () => _sut.AppendClinicalDetail(record, detail, template);
+        var act = () => _sut.AppendClinicalDetail(record, detail, context);
 
         // Assert
         act.Should()
@@ -391,9 +480,10 @@ public class MedicalEncounterServiceTests
         var record = CreateMedicalRecord();
         var detail = DynamicClinicalDetail.Create("Test1", """{"valid": "data"}""");
         var template = CreateFormTemplate("Test1", """{"type": "object"}""");
+        var context = CreateClinicalDetailContext(CreateDoctor(record.DoctorId), template);
 
         // Act
-        _sut.AppendClinicalDetail(record, detail, template);
+        _sut.AppendClinicalDetail(record, detail, context);
 
         // Assert
         record.ClinicalDetails.Should().Contain(detail);
@@ -410,9 +500,10 @@ public class MedicalEncounterServiceTests
         var record = CreateMedicalRecord();
         var detail = DynamicClinicalDetail.Create("Test1", """{"bp":"120/80"}""");
         var template = CreateFormTemplate("Test1", "{}");
+        var context = CreateClinicalDetailContext(CreateDoctor(record.DoctorId), template);
 
         // Act
-        _sut.AppendClinicalDetail(record, detail, template);
+        _sut.AppendClinicalDetail(record, detail, context);
 
         // Assert
         record.ClinicalDetails.Should().Contain(detail);
@@ -653,6 +744,11 @@ public class MedicalEncounterServiceTests
         // Assert
         record.GuardianInvolvementDeemedAppropriate.Should().BeFalse();
     }
+
+    private static ClinicalDetailContext CreateClinicalDetailContext(
+        Doctor doctor,
+        ClinicalFormTemplate template
+    ) => new() { InitiatorDoctor = doctor, Template = template };
 
     private static MedicalRecord CreateMedicalRecordWithCategoryForAppointment(
         ProtectedCategory protectedCareCategory,

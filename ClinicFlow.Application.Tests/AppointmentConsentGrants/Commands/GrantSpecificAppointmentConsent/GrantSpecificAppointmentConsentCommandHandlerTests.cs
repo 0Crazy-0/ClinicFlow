@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.AppointmentConsentGrants.Commands.GrantSpecificAppointmentConsent;
 using ClinicFlow.Application.Common.Utilities;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -23,6 +24,7 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
     private readonly Mock<IAppointmentConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GrantSpecificAppointmentConsentCommandHandler _sut;
 
     public GrantSpecificAppointmentConsentCommandHandlerTests()
@@ -50,6 +52,7 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
             _appointmentRepositoryMock.Object,
             _appointmentTypeRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -60,6 +63,9 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -69,7 +75,6 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         var appointmentType = CreateProtectedAppointmentType();
         var appointment = CreateAppointment(patient.Id, appointmentType.Id);
         var command = new GrantSpecificAppointmentConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             appointment.Id
@@ -147,6 +152,9 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -156,7 +164,6 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         var appointmentType = CreateProtectedAppointmentType();
         var appointment = CreateAppointment(patient.Id, appointmentType.Id);
         var command = new GrantSpecificAppointmentConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             appointment.Id
@@ -234,7 +241,6 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         var command = new GrantSpecificAppointmentConsentCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
@@ -272,8 +278,11 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
     {
         // Arrange
         var patient = CreateMinorPatient();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new GrantSpecificAppointmentConsentCommand(
-            Guid.CreateVersion7(),
             patient.Id,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
@@ -286,7 +295,7 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.GetActiveMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     command.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -324,13 +333,15 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
         var command = new GrantSpecificAppointmentConsentCommand(
-            requesterUserId,
             patient.Id,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
@@ -387,6 +398,9 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -394,7 +408,6 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         );
         var recipientMembership = CreateRecipientMembership(patient.Id);
         var command = new GrantSpecificAppointmentConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             Guid.CreateVersion7()
@@ -453,6 +466,9 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         // Arrange
         var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -463,7 +479,6 @@ public class GrantSpecificAppointmentConsentCommandHandlerTests
         var appointmentType = CreateProtectedAppointmentType();
         var appointment = CreateAppointment(patient.Id, appointmentType.Id);
         var command = new GrantSpecificAppointmentConsentCommand(
-            requesterUserId,
             patient.Id,
             recipientMembership.Id,
             appointment.Id

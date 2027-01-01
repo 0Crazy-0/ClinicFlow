@@ -12,32 +12,13 @@ public class ChangePasswordCommandValidatorTests
     public void Validate_ShouldPass_WhenValidCommand()
     {
         // Arrange
-        var command = new ChangePasswordCommand(
-            Guid.CreateVersion7(),
-            "oldpassword",
-            "newpassword123"
-        );
+        var command = new ChangePasswordCommand("oldpassword", "newpassword123");
 
         // Act
         var result = _sut.TestValidate(command);
 
         // Assert
         result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void Validate_ShouldFail_WhenUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new ChangePasswordCommand(Guid.Empty, "oldpassword", "newpassword123");
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.UserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
     }
 
     [Theory]
@@ -47,11 +28,7 @@ public class ChangePasswordCommandValidatorTests
     public void Validate_ShouldFail_WhenCurrentPasswordIsEmpty(string? currentPassword)
     {
         // Arrange
-        var command = new ChangePasswordCommand(
-            Guid.CreateVersion7(),
-            currentPassword!,
-            "newpassword123"
-        );
+        var command = new ChangePasswordCommand(currentPassword!, "newpassword123");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -69,7 +46,7 @@ public class ChangePasswordCommandValidatorTests
     public void Validate_ShouldFail_WhenNewPasswordIsEmpty(string? newPassword)
     {
         // Arrange
-        var command = new ChangePasswordCommand(Guid.CreateVersion7(), "oldpassword", newPassword!);
+        var command = new ChangePasswordCommand("oldpassword", newPassword!);
 
         // Act
         var result = _sut.TestValidate(command);
@@ -84,7 +61,7 @@ public class ChangePasswordCommandValidatorTests
     public void Validate_ShouldFail_WhenNewPasswordIsTooShort()
     {
         // Arrange
-        var command = new ChangePasswordCommand(Guid.CreateVersion7(), "oldpassword", "short");
+        var command = new ChangePasswordCommand("oldpassword", "short");
 
         // Act
         var result = _sut.TestValidate(command);

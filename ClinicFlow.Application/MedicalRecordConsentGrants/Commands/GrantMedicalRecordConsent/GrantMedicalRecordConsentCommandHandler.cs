@@ -1,4 +1,5 @@
 using ClinicFlow.Application.Common.Utilities;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -16,6 +17,7 @@ public sealed class GrantMedicalRecordConsentCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IMedicalRecordRepository medicalRecordRepository,
     IMedicalRecordConsentGrantRepository consentGrantRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<GrantMedicalRecordConsentCommand, Guid>
 {
@@ -45,7 +47,7 @@ public sealed class GrantMedicalRecordConsentCommandHandler(
                     );
 
                 var requesterMembership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.RequesterUserId,
+                    currentUser.UserId,
                     request.PatientId,
                     cancellationToken
                 )
@@ -92,7 +94,7 @@ public sealed class GrantMedicalRecordConsentCommandHandler(
                         TargetMedicalRecord = record,
                         RecipientMembership = recipientMembership,
                         HasEffectiveGrant = hasEffectiveGrant,
-                        RequesterUserId = request.RequesterUserId,
+                        RequesterUserId = currentUser.UserId,
                         ReferenceTime = referenceTime,
                         ClinicTimeZone = timeProvider.LocalTimeZone,
                     }

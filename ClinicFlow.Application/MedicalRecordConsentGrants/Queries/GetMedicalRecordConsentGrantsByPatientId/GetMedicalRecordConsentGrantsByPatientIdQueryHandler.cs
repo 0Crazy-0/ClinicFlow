@@ -1,4 +1,5 @@
 using ClinicFlow.Application.Common.Models;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecordConsentGrants.Queries.DTOs;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -10,7 +11,8 @@ namespace ClinicFlow.Application.MedicalRecordConsentGrants.Queries.GetMedicalRe
 public sealed class GetMedicalRecordConsentGrantsByPatientIdQueryHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IMedicalRecordConsentGrantRepository consentGrantRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ICurrentUserService currentUser
 )
     : IRequestHandler<
         GetMedicalRecordConsentGrantsByPatientIdQuery,
@@ -25,7 +27,7 @@ public sealed class GetMedicalRecordConsentGrantsByPatientIdQueryHandler(
     {
         if (
             !await familyMembershipRepository.HasActiveSelfMembershipAsync(
-                request.RequesterUserId,
+                currentUser.UserId,
                 request.PatientId,
                 cancellationToken
             )

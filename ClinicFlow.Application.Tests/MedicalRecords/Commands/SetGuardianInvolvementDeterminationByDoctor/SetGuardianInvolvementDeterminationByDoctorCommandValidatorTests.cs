@@ -21,7 +21,6 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandValidatorTests
         // Arrange
         var command = new SetGuardianInvolvementDeterminationByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             guardianInvolvementDeemedAppropriate
         );
 
@@ -36,11 +35,7 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandValidatorTests
     public void Validate_GivenEmptyMedicalRecordId_HasError()
     {
         // Arrange
-        var command = new SetGuardianInvolvementDeterminationByDoctorCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            true
-        );
+        var command = new SetGuardianInvolvementDeterminationByDoctorCommand(Guid.Empty, true);
 
         // Act
         var result = _sut.TestValidate(command);
@@ -48,25 +43,6 @@ public class SetGuardianInvolvementDeterminationByDoctorCommandValidatorTests
         // Assert
         result
             .ShouldHaveValidationErrorFor(c => c.MedicalRecordId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
-    public void Validate_GivenEmptyInitiatorUserId_HasError()
-    {
-        // Arrange
-        var command = new SetGuardianInvolvementDeterminationByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            true
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(c => c.InitiatorUserId)
             .WithErrorMessage(DomainErrors.Validation.InvalidValue);
     }
 }

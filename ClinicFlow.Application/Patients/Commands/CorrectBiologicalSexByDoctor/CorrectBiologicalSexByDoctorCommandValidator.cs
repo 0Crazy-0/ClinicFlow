@@ -11,9 +11,6 @@ public sealed class CorrectBiologicalSexByDoctorCommandValidator
     public CorrectBiologicalSexByDoctorCommandValidator()
     {
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.CorrectedSex)
             .IsInEnum()
             .WithMessage(DomainErrors.Validation.InvalidEnumValue)

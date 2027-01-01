@@ -15,7 +15,6 @@ public class GrantSpecificAppointmentConsentCommandValidatorTests
         var command = new GrantSpecificAppointmentConsentCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
@@ -27,31 +26,10 @@ public class GrantSpecificAppointmentConsentCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new GrantSpecificAppointmentConsentCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenPatientIdIsEmpty()
     {
         // Arrange
         var command = new GrantSpecificAppointmentConsentCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
@@ -72,7 +50,6 @@ public class GrantSpecificAppointmentConsentCommandValidatorTests
         // Arrange
         var command = new GrantSpecificAppointmentConsentCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7()
         );
@@ -91,7 +68,6 @@ public class GrantSpecificAppointmentConsentCommandValidatorTests
     {
         // Arrange
         var command = new GrantSpecificAppointmentConsentCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.Empty

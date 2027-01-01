@@ -8,10 +8,6 @@ public sealed class IssuePatientActivationCodeCommandValidator
 {
     public IssuePatientActivationCodeCommandValidator()
     {
-        RuleFor(x => x.ReceptionistUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
-
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

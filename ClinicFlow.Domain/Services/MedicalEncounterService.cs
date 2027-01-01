@@ -69,20 +69,25 @@ public class MedicalEncounterService(
     public void AppendClinicalDetail(
         MedicalRecord record,
         DynamicClinicalDetail newDetail,
-        ClinicalFormTemplate template
+        ClinicalDetailContext context
     )
     {
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(newDetail);
-        ArgumentNullException.ThrowIfNull(template);
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(context.InitiatorDoctor);
+        ArgumentNullException.ThrowIfNull(context.Template);
 
-        if (newDetail.TemplateCode != template.Code)
+        if (record.DoctorId != context.InitiatorDoctor.Id)
+            throw new BusinessRuleValidationException(DomainErrors.MedicalEncounter.DoctorMismatch);
+
+        if (newDetail.TemplateCode != context.Template.Code)
             throw new BusinessRuleValidationException(DomainErrors.MedicalEncounter.CodeMismatch);
 
-        if (template.JsonSchemaDefinition is not "{}")
+        if (context.Template.JsonSchemaDefinition is not "{}")
         {
             jsonSchemaValidator.ValidateSchema(
-                template.JsonSchemaDefinition,
+                context.Template.JsonSchemaDefinition,
                 newDetail.JsonDataPayload
             );
         }

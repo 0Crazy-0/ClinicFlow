@@ -15,6 +15,7 @@ public sealed class IssuePatientActivationCodeCommandHandler(
     IUserRepository userRepository,
     IPatientActivationCodeRepository patientActivationCodeRepository,
     IActivationCodeHasher activationCodeHasher,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<IssuePatientActivationCodeCommand, IssuePatientActivationCodeResult>
 {
@@ -77,7 +78,7 @@ public sealed class IssuePatientActivationCodeCommandHandler(
                 var code = PatientActivationCode.Issue(
                     accountUser.Id,
                     activationCodeHasher.ComputeHash(accountUser.Id, plaintext),
-                    request.ReceptionistUserId,
+                    currentUser.UserId,
                     now
                 );
 

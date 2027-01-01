@@ -4,6 +4,5 @@ namespace ClinicFlow.Application.MedicalRecords.Commands.SetGuardianInvolvementD
 
 public sealed record SetGuardianInvolvementDeterminationByDoctorCommand(
     Guid MedicalRecordId,
-    Guid InitiatorUserId,
     bool GuardianInvolvementDeemedAppropriate
 ) : IRequest;

@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,6 +12,7 @@ public sealed class RevokeAppointmentConsentGrantCommandHandler(
     TimeProvider timeProvider,
     IAppointmentConsentGrantRepository consentGrantRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RevokeAppointmentConsentGrantCommand>
 {
@@ -45,7 +47,7 @@ public sealed class RevokeAppointmentConsentGrantCommandHandler(
 
                 var requesterIsAuthorized =
                     await familyMembershipRepository.HasActiveSelfMembershipAsync(
-                        request.RequesterUserId,
+                        currentUser.UserId,
                         grant.PatientId,
                         cancellationToken
                     );

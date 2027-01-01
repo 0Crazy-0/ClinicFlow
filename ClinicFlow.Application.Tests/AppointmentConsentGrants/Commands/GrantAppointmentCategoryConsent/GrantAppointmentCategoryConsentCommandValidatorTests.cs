@@ -16,7 +16,6 @@ public class GrantAppointmentCategoryConsentCommandValidatorTests
         var command = new GrantAppointmentCategoryConsentCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             ProtectedCategory.MentalHealthCounseling
         );
 
@@ -28,31 +27,10 @@ public class GrantAppointmentCategoryConsentCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new GrantAppointmentCategoryConsentCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            ProtectedCategory.MentalHealthCounseling
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenPatientIdIsEmpty()
     {
         // Arrange
         var command = new GrantAppointmentCategoryConsentCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             ProtectedCategory.MentalHealthCounseling
@@ -73,7 +51,6 @@ public class GrantAppointmentCategoryConsentCommandValidatorTests
         // Arrange
         var command = new GrantAppointmentCategoryConsentCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.Empty,
             ProtectedCategory.MentalHealthCounseling
         );
@@ -92,7 +69,6 @@ public class GrantAppointmentCategoryConsentCommandValidatorTests
     {
         // Arrange
         var command = new GrantAppointmentCategoryConsentCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             (ProtectedCategory)999

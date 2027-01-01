@@ -1,4 +1,5 @@
 using ClinicFlow.Application.Common.Models;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -14,7 +15,8 @@ public sealed class GetFamilyMemberMedicalRecordsByPatientIdQueryHandler(
     IPatientRepository patientRepository,
     IMedicalRecordRepository medicalRecordRepository,
     IMedicalRecordConsentGrantRepository consentGrantRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ICurrentUserService currentUser
 ) : IRequestHandler<GetFamilyMemberMedicalRecordsByPatientIdQuery, PaginatedList<MedicalRecordDto>>
 {
     /// <inheritdoc />
@@ -24,7 +26,7 @@ public sealed class GetFamilyMemberMedicalRecordsByPatientIdQueryHandler(
     )
     {
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.RequesterUserId,
+            currentUser.UserId,
             request.PatientId,
             cancellationToken
         )

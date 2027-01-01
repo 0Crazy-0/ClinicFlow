@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -15,6 +16,7 @@ public sealed class CompleteMedicalEncounterCommandHandler(
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IMedicalRecordRepository medicalRecordRepository,
     MedicalEncounterService medicalEncounterService,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork,
     TimeProvider timeProvider
 ) : IRequestHandler<CompleteMedicalEncounterCommand, Guid>
@@ -25,11 +27,11 @@ public sealed class CompleteMedicalEncounterCommandHandler(
         CancellationToken cancellationToken
     )
     {
-        var doctor = await doctorRepository.GetByIdAsync(request.DoctorId, cancellationToken)
+        var doctor = await doctorRepository.GetByUserIdAsync(currentUser.UserId, cancellationToken)
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
-                request.DoctorId
+                currentUser.UserId
             );
 
         var appointment = await appointmentRepository.GetByIdAsync(

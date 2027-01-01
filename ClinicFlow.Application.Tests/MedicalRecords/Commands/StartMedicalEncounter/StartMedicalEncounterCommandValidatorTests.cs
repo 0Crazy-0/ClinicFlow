@@ -17,12 +17,7 @@ public class StartMedicalEncounterCommandValidatorTests
     public void Validate_ShouldBeValid_WhenAllPropertiesAreProvidedAndValid()
     {
         // Arrange
-        var command = new StartMedicalEncounterCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Headache",
-            null
-        );
+        var command = new StartMedicalEncounterCommand(Guid.CreateVersion7(), "Headache", null);
 
         // Act
         var result = _sut.TestValidate(command);
@@ -32,35 +27,10 @@ public class StartMedicalEncounterCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenDoctorIdIsEmpty()
-    {
-        // Arrange
-        var command = new StartMedicalEncounterCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            "Headache",
-            null
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.DoctorId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenAppointmentIdIsEmpty()
     {
         // Arrange
-        var command = new StartMedicalEncounterCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            "Headache",
-            null
-        );
+        var command = new StartMedicalEncounterCommand(Guid.Empty, "Headache", null);
 
         // Act
         var result = _sut.TestValidate(command);
@@ -79,7 +49,6 @@ public class StartMedicalEncounterCommandValidatorTests
     {
         // Arrange
         var command = new StartMedicalEncounterCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             chiefComplaint!,
             null

@@ -12,10 +12,7 @@ public class IssuePatientActivationCodeCommandValidatorTests
     public void Validate_ShouldPass_WhenValidCommand()
     {
         // Arrange
-        var command = new IssuePatientActivationCodeCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new IssuePatientActivationCodeCommand(Guid.CreateVersion7());
 
         // Act
         var result = _sut.TestValidate(command);
@@ -25,25 +22,10 @@ public class IssuePatientActivationCodeCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldFail_WhenReceptionistUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new IssuePatientActivationCodeCommand(Guid.Empty, Guid.CreateVersion7());
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.ReceptionistUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldFail_WhenPatientIdIsEmpty()
     {
         // Arrange
-        var command = new IssuePatientActivationCodeCommand(Guid.CreateVersion7(), Guid.Empty);
+        var command = new IssuePatientActivationCodeCommand(Guid.Empty);
 
         // Act
         var result = _sut.TestValidate(command);

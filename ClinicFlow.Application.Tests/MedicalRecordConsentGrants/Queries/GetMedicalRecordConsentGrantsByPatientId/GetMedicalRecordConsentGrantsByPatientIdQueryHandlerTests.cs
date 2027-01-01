@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecordConsentGrants.Queries.DTOs;
 using ClinicFlow.Application.MedicalRecordConsentGrants.Queries.GetMedicalRecordConsentGrantsByPatientId;
 using ClinicFlow.Domain.Common;
@@ -15,6 +16,7 @@ public class GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IMedicalRecordConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetMedicalRecordConsentGrantsByPatientIdQueryHandler _sut;
 
     public GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests()
@@ -22,7 +24,8 @@ public class GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests
         _sut = new GetMedicalRecordConsentGrantsByPatientIdQueryHandler(
             _familyMembershipRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
-            _fakeTime
+            _fakeTime,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -31,13 +34,11 @@ public class GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(patientId, 1, 10);
 
         var effectiveGrant = CreateGrant(patientId);
         var revokedGrant = CreateGrant(patientId);
@@ -113,13 +114,11 @@ public class GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -166,13 +165,11 @@ public class GetMedicalRecordConsentGrantsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMedicalRecordConsentGrantsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>

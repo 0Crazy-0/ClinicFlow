@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,17 +12,18 @@ namespace ClinicFlow.Application.Users.Commands.ChangePassword;
 public sealed class ChangePasswordCommandHandler(
     IUserRepository userRepository,
     IPasswordHasherService passwordHasherService,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ChangePasswordCommand>
 {
     /// <inheritdoc />
     public async Task Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
-        var user = await userRepository.GetByIdAsync(request.UserId, cancellationToken)
+        var user = await userRepository.GetByIdAsync(currentUser.UserId, cancellationToken)
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(User),
-                request.UserId
+                currentUser.UserId
             );
 
         if (user.PasswordHash is null)

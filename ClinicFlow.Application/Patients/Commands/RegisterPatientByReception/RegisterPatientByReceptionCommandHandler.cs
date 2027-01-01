@@ -21,6 +21,7 @@ public sealed class RegisterPatientByReceptionCommandHandler(
     IPatientActivationCodeRepository activationCodeRepository,
     ISsnHasher ssnHasher,
     IActivationCodeHasher activationCodeHasher,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RegisterPatientByReceptionCommand, RegisterPatientByReceptionResult>
 {
@@ -97,7 +98,7 @@ public sealed class RegisterPatientByReceptionCommandHandler(
                     {
                         DuplicateCandidates = candidatesWithSsnMatches,
                         PendingUser = pendingUser,
-                        ReceptionistUserId = request.ReceptionistUserId,
+                        ReceptionistUserId = currentUser.UserId,
                         ReferenceTime = referenceTime,
                     }
                 );
@@ -110,7 +111,7 @@ public sealed class RegisterPatientByReceptionCommandHandler(
                 var activationCode = PatientActivationCode.Issue(
                     user.Id,
                     codeHash,
-                    request.ReceptionistUserId,
+                    currentUser.UserId,
                     timeProvider.GetUtcNow()
                 );
 

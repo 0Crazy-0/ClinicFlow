@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Users.Commands.ChangePassword;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -18,6 +19,7 @@ public class ChangePasswordCommandHandlerTests
     private readonly Mock<IPasswordHasherService> _passwordHasherServiceMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ChangePasswordCommandHandler _sut;
 
     public ChangePasswordCommandHandlerTests()
@@ -25,6 +27,7 @@ public class ChangePasswordCommandHandlerTests
         _sut = new ChangePasswordCommandHandler(
             _userRepositoryMock.Object,
             _passwordHasherServiceMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -34,10 +37,13 @@ public class ChangePasswordCommandHandlerTests
     {
         // Arrange
         var user = CreateUser();
-        var command = new ChangePasswordCommand(user.Id, "currentpassword", "newpassword123");
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(user.Id);
+
+        var command = new ChangePasswordCommand("currentpassword", "newpassword123");
 
         _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.UserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
 
         _passwordHasherServiceMock
@@ -65,10 +71,13 @@ public class ChangePasswordCommandHandlerTests
             EmailAddress.Create("pending@clinic.com"),
             PhoneNumber.Create("555-1234")
         );
-        var command = new ChangePasswordCommand(user.Id, "currentpassword", "newpassword123");
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(user.Id);
+
+        var command = new ChangePasswordCommand("currentpassword", "newpassword123");
 
         _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.UserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
 
         // Act
@@ -91,10 +100,13 @@ public class ChangePasswordCommandHandlerTests
     {
         // Arrange
         var user = CreateUser();
-        var command = new ChangePasswordCommand(user.Id, "currentpassword", "newpassword123");
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(user.Id);
+
+        var command = new ChangePasswordCommand("currentpassword", "newpassword123");
 
         _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.UserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(user.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
 
         _passwordHasherServiceMock
@@ -116,14 +128,14 @@ public class ChangePasswordCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFound_WhenUserDoesNotExist()
     {
         // Arrange
-        var command = new ChangePasswordCommand(
-            Guid.CreateVersion7(),
-            "currentpassword",
-            "newpassword123"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new ChangePasswordCommand("currentpassword", "newpassword123");
 
         _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.UserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((User?)null);
 
         // Act

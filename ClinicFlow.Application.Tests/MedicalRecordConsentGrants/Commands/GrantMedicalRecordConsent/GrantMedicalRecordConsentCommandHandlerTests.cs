@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Common.Utilities;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecordConsentGrants.Commands.GrantMedicalRecordConsent;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -21,6 +22,7 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     private readonly Mock<IMedicalRecordConsentGrantRepository> _consentGrantRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GrantMedicalRecordConsentCommandHandler _sut;
 
     public GrantMedicalRecordConsentCommandHandlerTests()
@@ -47,6 +49,7 @@ public class GrantMedicalRecordConsentCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _medicalRecordRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -55,8 +58,11 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     public async Task Handle_ShouldCreateGrant_WhenValidCommand()
     {
         // Arrange
-        var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var patient = CreateMinorPatient();
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -66,7 +72,6 @@ public class GrantMedicalRecordConsentCommandHandlerTests
         var recipientMembership = CreateRecipientMembership(patient.Id);
         var record = CreateProtectedRecord(patient.Id);
         var command = new GrantMedicalRecordConsentCommand(
-            requesterUserId,
             patient.Id,
             record.Id,
             recipientMembership.Id
@@ -133,8 +138,11 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     public async Task Handle_ShouldCallRepositoryCreateAndSaveChanges_WhenValidCommand()
     {
         // Arrange
-        var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var patient = CreateMinorPatient();
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -143,7 +151,6 @@ public class GrantMedicalRecordConsentCommandHandlerTests
         var recipientMembership = CreateRecipientMembership(patient.Id);
         var record = CreateProtectedRecord(patient.Id);
         var command = new GrantMedicalRecordConsentCommand(
-            requesterUserId,
             patient.Id,
             record.Id,
             recipientMembership.Id
@@ -216,7 +223,6 @@ public class GrantMedicalRecordConsentCommandHandlerTests
         var command = new GrantMedicalRecordConsentCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.CreateVersion7()
         );
 
@@ -254,9 +260,12 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenRequesterMembershipDoesNotExist()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patient = CreateMinorPatient();
         var command = new GrantMedicalRecordConsentCommand(
-            Guid.CreateVersion7(),
             patient.Id,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
@@ -268,7 +277,7 @@ public class GrantMedicalRecordConsentCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.GetActiveMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     command.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -305,15 +314,17 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMedicalRecordDoesNotExist()
     {
         // Arrange
-        var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var patient = CreateMinorPatient();
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
         var command = new GrantMedicalRecordConsentCommand(
-            requesterUserId,
             patient.Id,
             Guid.CreateVersion7(),
             Guid.CreateVersion7()
@@ -365,8 +376,11 @@ public class GrantMedicalRecordConsentCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenRecipientMembershipDoesNotExist()
     {
         // Arrange
-        var patient = CreateMinorPatient();
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var patient = CreateMinorPatient();
         var requesterMembership = FamilyMembership.CreateSelf(
             patient.Id,
             requesterUserId,
@@ -374,7 +388,6 @@ public class GrantMedicalRecordConsentCommandHandlerTests
         );
         var record = CreateProtectedRecord(patient.Id);
         var command = new GrantMedicalRecordConsentCommand(
-            requesterUserId,
             patient.Id,
             record.Id,
             Guid.CreateVersion7()

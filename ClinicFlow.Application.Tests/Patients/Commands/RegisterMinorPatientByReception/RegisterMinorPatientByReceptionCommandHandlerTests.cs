@@ -22,6 +22,7 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<ISsnHasher> _ssnHasherMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RegisterMinorPatientByReceptionCommandHandler _sut;
 
     public RegisterMinorPatientByReceptionCommandHandlerTests()
@@ -44,6 +45,7 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
             _patientRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _ssnHasherMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -52,6 +54,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterMinorPatient_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand();
         var guardianPatient = CreateGuardianPatient();
         var guardianSelfMembership = CreateGuardianSelfMembership(
@@ -145,6 +151,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldCallRepositoriesAndSaveChanges_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand();
         var guardianPatient = CreateGuardianPatient();
         var guardianSelfMembership = CreateGuardianSelfMembership(
@@ -250,6 +260,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterMinorPatient_WhenPatientIsJustUnderAdultAge()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var maxMinorDateOfBirth = DateOnly
             .FromDateTime(_fakeTime.GetLocalNow().DateTime)
             .AddYears(-(DomainRules.AdultAge - 1));
@@ -331,6 +345,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterMinorPatientWithoutSsnHash_WhenSsnLast4IsNull()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: null);
         var guardianPatient = CreateGuardianPatient();
         var guardianSelfMembership = CreateGuardianSelfMembership(
@@ -410,6 +428,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldRegisterMinorPatient_WhenCandidateSsnDoesNotMatch()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand();
         var guardianPatient = CreateGuardianPatient();
         var guardianSelfMembership = CreateGuardianSelfMembership(
@@ -836,6 +858,10 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenSuspectedDuplicateMatchesSsn()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = CreateCommand(ssnLast4: "1234");
         var guardianPatient = CreateGuardianPatient();
         var guardianSelfMembership = CreateGuardianSelfMembership(
@@ -942,7 +968,6 @@ public class RegisterMinorPatientByReceptionCommandHandlerTests
         string? duplicateOverrideReason = null
     ) =>
         new(
-            Guid.CreateVersion7(),
             "Spike",
             MiddleName: null,
             "test",

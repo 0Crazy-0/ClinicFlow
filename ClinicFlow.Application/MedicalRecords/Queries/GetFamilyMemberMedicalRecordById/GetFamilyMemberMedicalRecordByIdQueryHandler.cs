@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecords.Queries.DTOs;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -13,7 +14,8 @@ public sealed class GetFamilyMemberMedicalRecordByIdQueryHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IPatientRepository patientRepository,
     IMedicalRecordConsentGrantRepository consentGrantRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ICurrentUserService currentUser
 ) : IRequestHandler<GetFamilyMemberMedicalRecordByIdQuery, MedicalRecordDto>
 {
     /// <inheritdoc />
@@ -33,7 +35,7 @@ public sealed class GetFamilyMemberMedicalRecordByIdQueryHandler(
             );
 
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.RequesterUserId,
+            currentUser.UserId,
             record.PatientId,
             cancellationToken
         )

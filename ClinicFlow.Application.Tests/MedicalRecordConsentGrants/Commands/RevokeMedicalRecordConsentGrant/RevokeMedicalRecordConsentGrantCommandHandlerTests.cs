@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.MedicalRecordConsentGrants.Commands.RevokeMedicalRecordConsentGrant;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -16,6 +17,7 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RevokeMedicalRecordConsentGrantCommandHandler _sut;
 
     public RevokeMedicalRecordConsentGrantCommandHandlerTests()
@@ -24,6 +26,7 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
             _fakeTime,
             _consentGrantRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -32,10 +35,14 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
     public async Task Handle_ShouldRevokeGrantAndSaveChanges_WhenAuthorized()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var grant = CreateGrant();
         _fakeTime.Advance(TimeSpan.FromDays(10));
         var revokeTime = _fakeTime.GetUtcNow();
-        var command = new RevokeMedicalRecordConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
+        var command = new RevokeMedicalRecordConsentGrantCommand(grant.Id);
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
@@ -43,7 +50,7 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.HasActiveSelfMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     grant.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -62,10 +69,7 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenGrantDoesNotExist()
     {
         // Arrange
-        var command = new RevokeMedicalRecordConsentGrantCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new RevokeMedicalRecordConsentGrantCommand(Guid.CreateVersion7());
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetByIdAsync(command.ConsentGrantId, It.IsAny<CancellationToken>()))
@@ -87,9 +91,13 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenRequesterIsNotAuthorized()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var grant = CreateGrant();
         _fakeTime.Advance(TimeSpan.FromDays(10));
-        var command = new RevokeMedicalRecordConsentGrantCommand(Guid.CreateVersion7(), grant.Id);
+        var command = new RevokeMedicalRecordConsentGrantCommand(grant.Id);
 
         _consentGrantRepositoryMock
             .Setup(x => x.GetByIdAsync(grant.Id, It.IsAny<CancellationToken>()))
@@ -97,7 +105,7 @@ public class RevokeMedicalRecordConsentGrantCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x =>
                 x.HasActiveSelfMembershipAsync(
-                    command.RequesterUserId,
+                    requesterUserId,
                     grant.PatientId,
                     It.IsAny<CancellationToken>()
                 )
