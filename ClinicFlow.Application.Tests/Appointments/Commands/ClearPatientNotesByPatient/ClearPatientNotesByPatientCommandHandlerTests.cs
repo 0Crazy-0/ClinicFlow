@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.ClearPatientNotesByPatient;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -19,6 +20,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ClearPatientNotesByPatientCommandHandler _sut;
 
     public ClearPatientNotesByPatientCommandHandlerTests()
@@ -26,6 +28,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
         _sut = new ClearPatientNotesByPatientCommandHandler(
             _appointmentRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,7 +38,10 @@ public class ClearPatientNotesByPatientCommandHandlerTests
     {
         // Arrange
         var userId = Guid.CreateVersion7();
-        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7(), userId);
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
+        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7());
 
         var patientId = Guid.CreateVersion7();
         var appointment = CreateAppointment(patientId);
@@ -49,7 +55,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    userId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -71,10 +77,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new ClearPatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7());
 
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
@@ -105,10 +108,11 @@ public class ClearPatientNotesByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowPatientAccessUnauthorizedException_WhenNoMembership()
     {
         // Arrange
-        var command = new ClearPatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7());
 
         var appointment = CreateAppointment(Guid.CreateVersion7());
 
@@ -119,7 +123,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -142,8 +146,11 @@ public class ClearPatientNotesByPatientCommandHandlerTests
     {
         // Arrange
         var guardianId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(guardianId);
+
         var patientId = Guid.CreateVersion7();
-        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7(), guardianId);
+        var command = new ClearPatientNotesByPatientCommand(Guid.CreateVersion7());
 
         var appointment = CreateAppointment(patientId);
         appointment.UpdatePatientNotes("notes");
@@ -155,7 +162,7 @@ public class ClearPatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    guardianId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )

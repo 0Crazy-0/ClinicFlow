@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Appointments;
@@ -19,6 +20,7 @@ public sealed class ScheduleByStaffCommandHandler(
     IScheduleRepository scheduleRepository,
     IAppointmentRepository appointmentRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ScheduleByStaffCommand, Guid>
 {
@@ -111,7 +113,7 @@ public sealed class ScheduleByStaffCommandHandler(
             {
                 TargetPatient = targetPatient,
                 AppointmentType = appointmentType,
-                InitiatorUserId = request.InitiatorUserId,
+                InitiatorUserId = currentUser.UserId,
                 DoctorSchedule = doctorSchedule,
                 ClinicTimeZone = timeProvider.LocalTimeZone,
             }

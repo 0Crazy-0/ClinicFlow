@@ -17,11 +17,7 @@ public class UpdatePatientNotesByPatientCommandValidatorTests
     public void Validate_ShouldBeValid_WhenRequestIsValid()
     {
         // Arrange
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Valid notes"
-        );
+        var command = new UpdatePatientNotesByPatientCommand(Guid.CreateVersion7(), "Valid notes");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -34,11 +30,7 @@ public class UpdatePatientNotesByPatientCommandValidatorTests
     public void Validate_ShouldHaveError_WhenAppointmentIdIsEmpty()
     {
         // Arrange
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            "Valid notes"
-        );
+        var command = new UpdatePatientNotesByPatientCommand(Guid.Empty, "Valid notes");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -50,30 +42,10 @@ public class UpdatePatientNotesByPatientCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            "Valid notes"
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenNotesTooLong()
     {
         // Arrange
         var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             new string('a', 501)
         );
@@ -94,11 +66,7 @@ public class UpdatePatientNotesByPatientCommandValidatorTests
     public void Validate_ShouldHaveError_WhenNotesIsEmptyOrWhiteSpace(string? notes)
     {
         // Arrange
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            notes!
-        );
+        var command = new UpdatePatientNotesByPatientCommand(Guid.CreateVersion7(), notes!);
 
         // Act
         var result = _sut.TestValidate(command);

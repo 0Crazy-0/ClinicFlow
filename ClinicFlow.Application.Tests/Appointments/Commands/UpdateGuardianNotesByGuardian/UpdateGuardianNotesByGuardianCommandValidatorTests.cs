@@ -12,11 +12,7 @@ public class UpdateGuardianNotesByGuardianCommandValidatorTests
     public void Validate_ShouldNotHaveError_WhenCommandIsValid()
     {
         // Arrange
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Notes"
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.CreateVersion7(), "Notes");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -29,11 +25,7 @@ public class UpdateGuardianNotesByGuardianCommandValidatorTests
     public void Validate_ShouldHaveError_WhenAppointmentIdIsEmpty()
     {
         // Arrange
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            "Notes"
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.Empty, "Notes");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -45,30 +37,10 @@ public class UpdateGuardianNotesByGuardianCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            "Notes"
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenNotesAreTooLong()
     {
         // Arrange
         var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             new string('a', 501)
         );
@@ -89,11 +61,7 @@ public class UpdateGuardianNotesByGuardianCommandValidatorTests
     public void Validate_ShouldHaveError_WhenNotesIsEmptyOrWhiteSpace(string? notes)
     {
         // Arrange
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            notes!
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.CreateVersion7(), notes!);
 
         // Act
         var result = _sut.TestValidate(command);

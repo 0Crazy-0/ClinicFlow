@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Appointments;
@@ -17,6 +18,7 @@ public sealed class RescheduleByDoctorCommandHandler(
     IDoctorRepository doctorRepository,
     IScheduleRepository scheduleRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RescheduleByDoctorCommand>
 {
@@ -34,13 +36,13 @@ public sealed class RescheduleByDoctorCommandHandler(
             );
 
         var initiatorDoctor = await doctorRepository.GetByUserIdAsync(
-            request.InitiatorUserId,
+            currentUser.UserId,
             cancellationToken
         )
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
-                request.InitiatorUserId
+                currentUser.UserId
             );
 
         var newTimeRange = TimeRange.Create(request.NewStartTime, request.NewEndTime);

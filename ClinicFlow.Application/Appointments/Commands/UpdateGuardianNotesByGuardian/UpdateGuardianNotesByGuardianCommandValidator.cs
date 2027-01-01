@@ -10,9 +10,6 @@ public sealed class UpdateGuardianNotesByGuardianCommandValidator
     public UpdateGuardianNotesByGuardianCommandValidator()
     {
         RuleFor(x => x.AppointmentId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.Notes).NotEmpty().WithMessage(DomainErrors.Validation.ValueRequired);
         RuleFor(x => x.Notes)
             .MaximumLength(Appointment.MaxNotesLength)

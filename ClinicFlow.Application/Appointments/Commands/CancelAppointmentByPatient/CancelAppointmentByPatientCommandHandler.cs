@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Appointments;
@@ -20,6 +21,7 @@ public sealed class CancelAppointmentByPatientCommandHandler(
     IDoctorRepository doctorRepository,
     IFamilyMembershipRepository familyMembershipRepository,
     IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CancelAppointmentByPatientCommand>
 {
@@ -54,7 +56,7 @@ public sealed class CancelAppointmentByPatientCommandHandler(
                     );
 
                 var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.InitiatorUserId,
+                    currentUser.UserId,
                     appointment.PatientId,
                     cancellationToken
                 )

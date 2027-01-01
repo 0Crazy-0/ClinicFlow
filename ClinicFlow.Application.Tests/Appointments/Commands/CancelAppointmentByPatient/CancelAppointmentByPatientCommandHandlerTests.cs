@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.CancelAppointmentByPatient;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -27,6 +28,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly CancelAppointmentByPatientCommandHandler _sut;
 
     public CancelAppointmentByPatientCommandHandlerTests()
@@ -56,6 +58,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
             _doctorRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _appointmentConsentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -64,11 +67,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldSucceed_WhenValidRequest()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -77,11 +80,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var appointment = CreateAppointment(patientId, doctorId, typeId);
         var patient = CreatePatient(patientId);
         var typeDef = CreateAppointmentType();
-        var doctor = CreateDoctor(command.InitiatorUserId, specialtyId);
+        var doctor = CreateDoctor(requesterUserId, specialtyId);
         var specialty = MedicalSpecialty.Create("Test Specialty", "Test Description", 30, 24);
         var membership = FamilyMembership.CreateSelf(
             patientId,
-            command.InitiatorUserId,
+            requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
@@ -96,7 +99,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -132,18 +135,14 @@ public class CancelAppointmentByPatientCommandHandlerTests
 
         appointment.Status.Should().Be(AppointmentStatus.Cancelled);
         appointment.CancellationReason.Should().Be(command.Reason);
-        appointment.CancelledByUserId.Should().Be(command.InitiatorUserId);
+        appointment.CancelledByUserId.Should().Be(requesterUserId);
     }
 
     [Fact]
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         _appointmentRepositoryMock
             .Setup(r =>
@@ -167,11 +166,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowAppointmentCancellationUnauthorizedException_WhenInitiatorMembershipNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -189,7 +188,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -211,11 +210,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenPatientNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -223,7 +222,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var appointment = CreateAppointment(patientId, doctorId, typeId);
         var membership = FamilyMembership.CreateSelf(
             patientId,
-            command.InitiatorUserId,
+            requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
@@ -238,7 +237,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -264,11 +263,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentTypeNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -277,7 +276,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var patient = CreatePatient(patientId);
         var membership = FamilyMembership.CreateSelf(
             patientId,
-            command.InitiatorUserId,
+            requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
@@ -292,7 +291,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -321,11 +320,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -335,7 +334,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var typeDef = CreateAppointmentType();
         var membership = FamilyMembership.CreateSelf(
             patientId,
-            command.InitiatorUserId,
+            requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
@@ -350,7 +349,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -382,11 +381,11 @@ public class CancelAppointmentByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenSpecialtyNotFound()
     {
         // Arrange
-        var command = new CancelAppointmentByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Reason"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new CancelAppointmentByPatientCommand(Guid.CreateVersion7(), "Reason");
 
         var patientId = Guid.CreateVersion7();
         var doctorId = Guid.CreateVersion7();
@@ -395,10 +394,10 @@ public class CancelAppointmentByPatientCommandHandlerTests
         var appointment = CreateAppointment(patientId, doctorId, typeId);
         var patient = CreatePatient(patientId);
         var typeDef = CreateAppointmentType();
-        var doctor = CreateDoctor(command.InitiatorUserId, specialtyId);
+        var doctor = CreateDoctor(requesterUserId, specialtyId);
         var membership = FamilyMembership.CreateSelf(
             patientId,
-            command.InitiatorUserId,
+            requesterUserId,
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
@@ -413,7 +412,7 @@ public class CancelAppointmentByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     patientId,
                     It.IsAny<CancellationToken>()
                 )

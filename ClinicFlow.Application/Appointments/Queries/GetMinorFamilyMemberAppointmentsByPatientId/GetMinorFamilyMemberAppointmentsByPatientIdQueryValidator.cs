@@ -8,9 +8,6 @@ public sealed class GetMinorFamilyMemberAppointmentsByPatientIdQueryValidator
 {
     public GetMinorFamilyMemberAppointmentsByPatientIdQueryValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PageNumber)
             .GreaterThanOrEqualTo(1)

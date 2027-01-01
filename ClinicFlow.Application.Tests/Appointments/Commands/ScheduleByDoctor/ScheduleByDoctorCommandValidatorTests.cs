@@ -22,7 +22,6 @@ public class ScheduleByDoctorCommandValidatorTests
         var command = new ScheduleByDoctorCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0),
@@ -37,34 +36,10 @@ public class ScheduleByDoctorCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new ScheduleByDoctorCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10, 0),
-            new TimeOnly(11, 0),
-            false
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenTargetPatientIdIsEmpty()
     {
         // Arrange
         var command = new ScheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
@@ -87,7 +62,6 @@ public class ScheduleByDoctorCommandValidatorTests
     {
         // Arrange
         var command = new ScheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.Empty,
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
@@ -112,7 +86,6 @@ public class ScheduleByDoctorCommandValidatorTests
         var command = new ScheduleByDoctorCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(-1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0),
@@ -133,7 +106,6 @@ public class ScheduleByDoctorCommandValidatorTests
     {
         // Arrange
         var command = new ScheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),

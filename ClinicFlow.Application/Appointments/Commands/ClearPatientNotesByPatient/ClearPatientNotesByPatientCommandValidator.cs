@@ -9,8 +9,5 @@ public sealed class ClearPatientNotesByPatientCommandValidator
     public ClearPatientNotesByPatientCommandValidator()
     {
         RuleFor(x => x.AppointmentId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

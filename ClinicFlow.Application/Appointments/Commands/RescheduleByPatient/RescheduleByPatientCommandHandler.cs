@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Appointments;
@@ -25,6 +26,7 @@ public sealed class RescheduleByPatientCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<RescheduleByPatientCommand>
 {
@@ -104,7 +106,7 @@ public sealed class RescheduleByPatientCommandHandler(
                 }
 
                 var initiatorMembership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.InitiatorUserId,
+                    currentUser.UserId,
                     appointment.PatientId,
                     cancellationToken
                 )

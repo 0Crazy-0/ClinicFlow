@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -10,6 +11,7 @@ namespace ClinicFlow.Application.Appointments.Commands.MarkAppointmentAsNoShowBy
 public sealed class MarkAppointmentAsNoShowByDoctorCommandHandler(
     IAppointmentRepository appointmentRepository,
     IDoctorRepository doctorRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<MarkAppointmentAsNoShowByDoctorCommand>
 {
@@ -29,14 +31,11 @@ public sealed class MarkAppointmentAsNoShowByDoctorCommandHandler(
                 request.AppointmentId
             );
 
-        var doctor = await doctorRepository.GetByUserIdAsync(
-            request.InitiatorUserId,
-            cancellationToken
-        )
+        var doctor = await doctorRepository.GetByUserIdAsync(currentUser.UserId, cancellationToken)
             ?? throw new EntityNotFoundException(
                 DomainErrors.General.NotFound,
                 nameof(Doctor),
-                request.InitiatorUserId
+                currentUser.UserId
             );
 
         appointment.MarkAsNoShowByDoctor(doctor.Id);

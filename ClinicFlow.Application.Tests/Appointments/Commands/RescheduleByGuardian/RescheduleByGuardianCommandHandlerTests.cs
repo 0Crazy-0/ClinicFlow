@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.RescheduleByGuardian;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -28,6 +29,7 @@ public class RescheduleByGuardianCommandHandlerTests
     private readonly Mock<IAppointmentConsentGrantRepository> _appointmentConsentGrantRepositoryMock =
         new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RescheduleByGuardianCommandHandler _sut;
 
     public RescheduleByGuardianCommandHandlerTests()
@@ -57,6 +59,7 @@ public class RescheduleByGuardianCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _appointmentConsentGrantRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -69,8 +72,10 @@ public class RescheduleByGuardianCommandHandlerTests
         var newStartTime = new TimeOnly(10);
         var newEndTime = new TimeOnly(11);
         var authorId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
         var command = new RescheduleByGuardianCommand(
-            authorId,
             Guid.CreateVersion7(),
             newDate,
             newStartTime,
@@ -144,16 +149,12 @@ public class RescheduleByGuardianCommandHandlerTests
 
         _familyMembershipRepositoryMock
             .Setup(r =>
-                r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
-                    patientId,
-                    It.IsAny<CancellationToken>()
-                )
+                r.GetActiveMembershipAsync(authorId, patientId, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync(
                 FamilyMembership.CreateMinorFamilyMember(
                     patientId,
-                    command.InitiatorUserId,
+                    authorId,
                     PatientRelationship.Parent,
                     LegalAuthorityType.Parent,
                     FamilyMembership.MinimumAdultAge - 1,
@@ -187,7 +188,6 @@ public class RescheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new RescheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
             new TimeOnly(10, 0),
@@ -224,7 +224,6 @@ public class RescheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new RescheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
             new TimeOnly(10, 0),
@@ -266,7 +265,6 @@ public class RescheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new RescheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3)),
             new TimeOnly(10, 0),
@@ -315,7 +313,6 @@ public class RescheduleByGuardianCommandHandlerTests
         // Arrange
         var newDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(3));
         var command = new RescheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             newDate,
             new TimeOnly(10, 0),
@@ -389,7 +386,6 @@ public class RescheduleByGuardianCommandHandlerTests
         var newStartTime = new TimeOnly(10, 0);
         var newEndTime = new TimeOnly(11, 0);
         var command = new RescheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             newDate,
             newStartTime,
@@ -479,8 +475,10 @@ public class RescheduleByGuardianCommandHandlerTests
         var newStartTime = new TimeOnly(10);
         var newEndTime = new TimeOnly(11);
         var initiatorId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorId);
+
         var command = new RescheduleByGuardianCommand(
-            initiatorId,
             Guid.CreateVersion7(),
             newDate,
             newStartTime,

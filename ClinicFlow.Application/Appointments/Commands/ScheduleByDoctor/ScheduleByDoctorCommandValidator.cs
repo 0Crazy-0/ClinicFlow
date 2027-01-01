@@ -7,9 +7,6 @@ public sealed class ScheduleByDoctorCommandValidator : AbstractValidator<Schedul
 {
     public ScheduleByDoctorCommandValidator(TimeProvider timeProvider)
     {
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.TargetPatientId)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.InvalidValue);

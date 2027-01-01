@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.UpdatePatientNotesByPatient;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -19,6 +20,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly UpdatePatientNotesByPatientCommandHandler _sut;
 
     public UpdatePatientNotesByPatientCommandHandlerTests()
@@ -26,6 +28,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
         _sut = new UpdatePatientNotesByPatientCommandHandler(
             _appointmentRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,9 +38,11 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
     {
         // Arrange
         var userId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
         var command = new UpdatePatientNotesByPatientCommand(
             Guid.CreateVersion7(),
-            userId,
             "Updated notes"
         );
 
@@ -51,7 +56,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    userId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -73,11 +78,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Notes"
-        );
+        var command = new UpdatePatientNotesByPatientCommand(Guid.CreateVersion7(), "Notes");
 
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
@@ -100,11 +101,10 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            initiatorUserId,
-            "Notes"
-        );
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
+        var command = new UpdatePatientNotesByPatientCommand(Guid.CreateVersion7(), "Notes");
 
         var appointment = CreateAppointment(Guid.CreateVersion7());
 
@@ -115,7 +115,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    initiatorUserId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -138,12 +138,11 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
     {
         // Arrange
         var guardianId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(guardianId);
+
         var patientId = Guid.CreateVersion7();
-        var command = new UpdatePatientNotesByPatientCommand(
-            Guid.CreateVersion7(),
-            guardianId,
-            "Notes"
-        );
+        var command = new UpdatePatientNotesByPatientCommand(Guid.CreateVersion7(), "Notes");
 
         var appointment = CreateAppointment(patientId);
 
@@ -154,7 +153,7 @@ public class UpdatePatientNotesByPatientCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    guardianId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )

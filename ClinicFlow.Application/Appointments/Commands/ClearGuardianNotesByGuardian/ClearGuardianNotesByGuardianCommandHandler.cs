@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -17,6 +18,7 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
     IAppointmentTypeDefinitionRepository appointmentTypeRepository,
     IFamilyMembershipRepository familyMembershipRepository,
     IAppointmentConsentGrantRepository appointmentConsentGrantRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ClearGuardianNotesByGuardianCommand>
 {
@@ -51,7 +53,7 @@ public sealed class ClearGuardianNotesByGuardianCommandHandler(
                     );
 
                 var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-                    request.InitiatorUserId,
+                    currentUser.UserId,
                     appointment.PatientId,
                     cancellationToken
                 )

@@ -5,7 +5,6 @@ using MediatR;
 namespace ClinicFlow.Application.Appointments.Queries.GetOwnAppointmentsByPatientId;
 
 public sealed record GetOwnAppointmentsByPatientIdQuery(
-    Guid RequesterUserId,
     Guid PatientId,
     int PageNumber,
     int PageSize

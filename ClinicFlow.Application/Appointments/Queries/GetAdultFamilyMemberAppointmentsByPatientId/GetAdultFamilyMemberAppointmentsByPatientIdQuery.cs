@@ -5,7 +5,6 @@ using MediatR;
 namespace ClinicFlow.Application.Appointments.Queries.GetAdultFamilyMemberAppointmentsByPatientId;
 
 public sealed record GetAdultFamilyMemberAppointmentsByPatientIdQuery(
-    Guid RequesterUserId,
     Guid PatientId,
     int PageNumber,
     int PageSize
