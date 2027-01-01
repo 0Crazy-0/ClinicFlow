@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.ScheduleByStaff;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -24,6 +25,7 @@ public class ScheduleByStaffCommandHandlerTests
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ScheduleByStaffCommandHandler _sut;
 
     public ScheduleByStaffCommandHandlerTests()
@@ -35,6 +37,7 @@ public class ScheduleByStaffCommandHandlerTests
             _scheduleRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -43,11 +46,14 @@ public class ScheduleByStaffCommandHandlerTests
     public async Task Handle_ShouldCreateAppointment_WhenValidRequest()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var startTime = new TimeOnly(10, 0);
         var endTime = new TimeOnly(11, 0);
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -134,11 +140,14 @@ public class ScheduleByStaffCommandHandlerTests
     public async Task Handle_ShouldCallRepositoryCreateAndSaveChanges_WhenValidRequest()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var startTime = new TimeOnly(10, 0);
         var endTime = new TimeOnly(11, 0);
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -223,7 +232,6 @@ public class ScheduleByStaffCommandHandlerTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0),
@@ -254,7 +262,6 @@ public class ScheduleByStaffCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -295,7 +302,6 @@ public class ScheduleByStaffCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -348,7 +354,6 @@ public class ScheduleByStaffCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -437,7 +442,6 @@ public class ScheduleByStaffCommandHandlerTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0),
@@ -521,7 +525,6 @@ public class ScheduleByStaffCommandHandlerTests
         // Arrange
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var command = new ScheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),

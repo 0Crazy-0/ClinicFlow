@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.ClearGuardianNotesByGuardian;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -25,6 +26,7 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ClearGuardianNotesByGuardianCommandHandler _sut;
 
     public ClearGuardianNotesByGuardianCommandHandlerTests()
@@ -52,6 +54,7 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
             _appointmentTypeRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _appointmentConsentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -62,7 +65,9 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         // Arrange
         var authorId = Guid.CreateVersion7();
 
-        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7(), authorId);
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
+        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7());
 
         var appointment = Appointment.Schedule(
             Guid.CreateVersion7(),
@@ -169,10 +174,7 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new ClearGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7());
 
         _appointmentRepositoryMock
             .Setup(r =>
@@ -209,10 +211,11 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowPatientAccessUnauthorizedException_WhenNoMembership()
     {
         // Arrange
-        var command = new ClearGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7());
 
         var appointment = Appointment.Schedule(
             Guid.CreateVersion7(),
@@ -235,7 +238,7 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -253,7 +256,7 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         _familyMembershipRepositoryMock.Verify(
             r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     appointment.PatientId,
                     It.IsAny<CancellationToken>()
                 ),
@@ -273,7 +276,9 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
         var authorId = Guid.CreateVersion7();
         var requesterId = Guid.CreateVersion7();
 
-        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7(), requesterId);
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterId);
+
+        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7());
 
         var appointment = Appointment.Schedule(
             Guid.CreateVersion7(),
@@ -386,7 +391,10 @@ public class ClearGuardianNotesByGuardianCommandHandlerTests
     {
         // Arrange
         var authorId = Guid.CreateVersion7();
-        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7(), authorId);
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
+        var command = new ClearGuardianNotesByGuardianCommand(Guid.CreateVersion7());
 
         var appointment = Appointment.Schedule(
             Guid.CreateVersion7(),

@@ -1,5 +1,6 @@
 using ClinicFlow.Application.Appointments.Queries.DTOs;
 using ClinicFlow.Application.Common.Models;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces.Repositories;
@@ -9,7 +10,8 @@ namespace ClinicFlow.Application.Appointments.Queries.GetOwnAppointmentsByPatien
 
 public sealed class GetOwnAppointmentsByPatientIdQueryHandler(
     IFamilyMembershipRepository familyMembershipRepository,
-    IAppointmentRepository appointmentRepository
+    IAppointmentRepository appointmentRepository,
+    ICurrentUserService currentUser
 ) : IRequestHandler<GetOwnAppointmentsByPatientIdQuery, PaginatedList<PatientAppointmentDto>>
 {
     /// <inheritdoc />
@@ -20,7 +22,7 @@ public sealed class GetOwnAppointmentsByPatientIdQueryHandler(
     {
         if (
             !await familyMembershipRepository.HasActiveSelfMembershipAsync(
-                request.RequesterUserId,
+                currentUser.UserId,
                 request.PatientId,
                 cancellationToken
             )

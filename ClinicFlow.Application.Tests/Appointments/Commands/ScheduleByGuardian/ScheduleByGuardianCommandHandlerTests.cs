@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.ScheduleByGuardian;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -27,6 +28,7 @@ public class ScheduleByGuardianCommandHandlerTests
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly ScheduleByGuardianCommandHandler _sut;
 
     public ScheduleByGuardianCommandHandlerTests()
@@ -56,6 +58,7 @@ public class ScheduleByGuardianCommandHandlerTests
             _appointmentRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -64,11 +67,14 @@ public class ScheduleByGuardianCommandHandlerTests
     public async Task Handle_ShouldCreateAppointment_WhenValidRequest()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var startTime = new TimeOnly(10);
         var endTime = new TimeOnly(11);
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -141,7 +147,7 @@ public class ScheduleByGuardianCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     command.TargetPatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -149,7 +155,7 @@ public class ScheduleByGuardianCommandHandlerTests
             .ReturnsAsync(
                 FamilyMembership.CreateMinorFamilyMember(
                     command.TargetPatientId,
-                    command.InitiatorUserId,
+                    requesterUserId,
                     PatientRelationship.Parent,
                     LegalAuthorityType.Parent,
                     FamilyMembership.MinimumAdultAge - 1,
@@ -173,20 +179,23 @@ public class ScheduleByGuardianCommandHandlerTests
         capturedAppointment.AppointmentTypeId.Should().Be(appointmentType.Id);
         capturedAppointment.ScheduledDate.Should().Be(scheduledDate);
         capturedAppointment.GuardianNotes.Should().Be(command.GuardianNotes);
-        capturedAppointment.GuardianNotesAuthorUserId.Should().Be(command.InitiatorUserId);
+        capturedAppointment.GuardianNotesAuthorUserId.Should().Be(requesterUserId);
         capturedAppointment.PatientNotes.Should().BeEmpty();
-        capturedAppointment.ScheduledByUserId.Should().Be(command.InitiatorUserId);
+        capturedAppointment.ScheduledByUserId.Should().Be(requesterUserId);
     }
 
     [Fact]
     public async Task Handle_ShouldCallRepositoryCreateAndSaveChanges_WhenValidRequest()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var startTime = new TimeOnly(10);
         var endTime = new TimeOnly(11);
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -256,7 +265,7 @@ public class ScheduleByGuardianCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     command.TargetPatientId,
                     It.IsAny<CancellationToken>()
                 )
@@ -264,7 +273,7 @@ public class ScheduleByGuardianCommandHandlerTests
             .ReturnsAsync(
                 FamilyMembership.CreateMinorFamilyMember(
                     command.TargetPatientId,
-                    command.InitiatorUserId,
+                    requesterUserId,
                     PatientRelationship.Parent,
                     LegalAuthorityType.Parent,
                     FamilyMembership.MinimumAdultAge - 1,
@@ -300,7 +309,6 @@ public class ScheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -343,7 +351,6 @@ public class ScheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -391,7 +398,6 @@ public class ScheduleByGuardianCommandHandlerTests
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -445,7 +451,6 @@ public class ScheduleByGuardianCommandHandlerTests
         // Arrange
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -513,7 +518,6 @@ public class ScheduleByGuardianCommandHandlerTests
         // Arrange
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -600,7 +604,6 @@ public class ScheduleByGuardianCommandHandlerTests
         // Arrange
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -696,11 +699,14 @@ public class ScheduleByGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowUnauthorized_WhenNoMembership()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var scheduledDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var startTime = new TimeOnly(10);
         var endTime = new TimeOnly(11);
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -770,7 +776,7 @@ public class ScheduleByGuardianCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(r =>
                 r.GetActiveMembershipAsync(
-                    command.InitiatorUserId,
+                    requesterUserId,
                     command.TargetPatientId,
                     It.IsAny<CancellationToken>()
                 )

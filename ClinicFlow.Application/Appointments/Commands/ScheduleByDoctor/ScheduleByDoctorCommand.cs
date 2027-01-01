@@ -3,7 +3,6 @@ using MediatR;
 namespace ClinicFlow.Application.Appointments.Commands.ScheduleByDoctor;
 
 public sealed record ScheduleByDoctorCommand(
-    Guid InitiatorUserId,
     Guid TargetPatientId,
     Guid AppointmentTypeId,
     DateOnly ScheduledDate,

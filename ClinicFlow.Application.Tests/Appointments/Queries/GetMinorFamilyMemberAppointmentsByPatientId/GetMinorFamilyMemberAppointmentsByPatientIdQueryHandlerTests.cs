@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Queries.DTOs;
 using ClinicFlow.Application.Appointments.Queries.GetMinorFamilyMemberAppointmentsByPatientId;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -20,6 +21,7 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly Mock<IAppointmentConsentGrantRepository> _consentGrantRepositoryMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetMinorFamilyMemberAppointmentsByPatientIdQueryHandler _sut;
 
     public GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests()
@@ -29,7 +31,8 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
             _patientRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
             _consentGrantRepositoryMock.Object,
-            _fakeTime
+            _fakeTime,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -38,13 +41,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
 
         var membership = FamilyMembership.CreateMinorFamilyMember(
             patientId,
@@ -144,13 +145,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
         var membership = FamilyMembership.CreateMinorFamilyMember(
             patientId,
             requesterUserId,
@@ -249,13 +248,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
         var membership = FamilyMembership.CreateAdultFamilyMember(
             patientId,
             requesterUserId,
@@ -310,13 +307,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
         var membership = FamilyMembership.CreateAdultFamilyMember(
             patientId,
             requesterUserId,
@@ -367,13 +362,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
         var membership = FamilyMembership.CreateAdultFamilyMember(
             patientId,
             requesterUserId,
@@ -424,13 +417,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -462,13 +453,11 @@ public class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(
-            requesterUserId,
-            patientId,
-            1,
-            10
-        );
+        var query = new GetMinorFamilyMemberAppointmentsByPatientIdQuery(patientId, 1, 10);
 
         var membership = FamilyMembership.CreateMinorFamilyMember(
             patientId,

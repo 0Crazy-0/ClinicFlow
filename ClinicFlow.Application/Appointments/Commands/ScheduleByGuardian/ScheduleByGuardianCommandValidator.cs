@@ -8,9 +8,6 @@ public sealed class ScheduleByGuardianCommandValidator
 {
     public ScheduleByGuardianCommandValidator(TimeProvider timeProvider)
     {
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.TargetPatientId)
             .NotEmpty()
             .WithMessage(DomainErrors.Validation.InvalidValue);

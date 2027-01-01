@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Queries.DTOs;
 using ClinicFlow.Application.Appointments.Queries.GetOwnAppointmentsByPatientId;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -16,13 +17,15 @@ public class GetOwnAppointmentsByPatientIdQueryHandlerTests
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly GetOwnAppointmentsByPatientIdQueryHandler _sut;
 
     public GetOwnAppointmentsByPatientIdQueryHandlerTests()
     {
         _sut = new GetOwnAppointmentsByPatientIdQueryHandler(
             _familyMembershipRepositoryMock.Object,
-            _appointmentRepositoryMock.Object
+            _appointmentRepositoryMock.Object,
+            _currentUserServiceMock.Object
         );
     }
 
@@ -31,8 +34,11 @@ public class GetOwnAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetOwnAppointmentsByPatientIdQuery(requesterUserId, patientId, 1, 10);
+        var query = new GetOwnAppointmentsByPatientIdQuery(patientId, 1, 10);
         var appointments = new List<Appointment>
         {
             CreateAppointment(patientId),
@@ -98,8 +104,11 @@ public class GetOwnAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetOwnAppointmentsByPatientIdQuery(requesterUserId, patientId, 1, 10);
+        var query = new GetOwnAppointmentsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -132,8 +141,11 @@ public class GetOwnAppointmentsByPatientIdQueryHandlerTests
     {
         // Arrange
         var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var query = new GetOwnAppointmentsByPatientIdQuery(requesterUserId, patientId, 1, 10);
+        var query = new GetOwnAppointmentsByPatientIdQuery(patientId, 1, 10);
 
         _familyMembershipRepositoryMock
             .Setup(x =>

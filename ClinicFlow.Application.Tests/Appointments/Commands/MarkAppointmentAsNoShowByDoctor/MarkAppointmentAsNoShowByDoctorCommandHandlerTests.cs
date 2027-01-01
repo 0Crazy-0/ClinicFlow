@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.MarkAppointmentAsNoShowByDoctor;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -19,6 +20,7 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock;
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock;
     private readonly Mock<IUnitOfWork> _unitOfWorkMock;
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly MarkAppointmentAsNoShowByDoctorCommandHandler _sut;
 
     public MarkAppointmentAsNoShowByDoctorCommandHandlerTests()
@@ -30,6 +32,7 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
         _sut = new MarkAppointmentAsNoShowByDoctorCommandHandler(
             _appointmentRepositoryMock.Object,
             _doctorRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -38,14 +41,15 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
     public async Task Handle_ShouldMarkAsNoShow_WhenDoctorIdMatches()
     {
         // Arrange
-        var command = new MarkAppointmentAsNoShowByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new MarkAppointmentAsNoShowByDoctorCommand(Guid.CreateVersion7());
         var doctorId = Guid.CreateVersion7();
         var appointment = CreateAppointment(doctorId);
         var doctor = Doctor.Create(
-            command.InitiatorUserId,
+            requesterUserId,
             PersonName.Create("Test", null, "Doctor"),
             MedicalLicenseNumber.Create("12345"),
             Guid.CreateVersion7(),
@@ -59,7 +63,7 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
             .Setup(x => x.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(x => x.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
 
         // Act
@@ -75,10 +79,7 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFound_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new MarkAppointmentAsNoShowByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new MarkAppointmentAsNoShowByDoctorCommand(Guid.CreateVersion7());
 
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
@@ -100,17 +101,18 @@ public class MarkAppointmentAsNoShowByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFound_WhenDoctorProfileMissing()
     {
         // Arrange
-        var command = new MarkAppointmentAsNoShowByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new MarkAppointmentAsNoShowByDoctorCommand(Guid.CreateVersion7());
         var appointment = CreateAppointment(Guid.CreateVersion7());
 
         _appointmentRepositoryMock
             .Setup(x => x.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(x => x.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(x => x.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Doctor?)null);
 
         // Act

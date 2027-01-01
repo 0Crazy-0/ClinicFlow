@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -13,6 +14,7 @@ namespace ClinicFlow.Application.Appointments.Commands.CancelAppointmentByStaff;
 public sealed class CancelAppointmentByStaffCommandHandler(
     TimeProvider timeProvider,
     IAppointmentRepository appointmentRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CancelAppointmentByStaffCommand>
 {
@@ -37,7 +39,7 @@ public sealed class CancelAppointmentByStaffCommandHandler(
             new StaffCancellationArgs { Reason = request.Reason },
             new StaffCancellationContext
             {
-                InitiatorUserId = request.InitiatorUserId,
+                InitiatorUserId = currentUser.UserId,
                 CancelledAt = timeProvider.GetUtcNow(),
             }
         );

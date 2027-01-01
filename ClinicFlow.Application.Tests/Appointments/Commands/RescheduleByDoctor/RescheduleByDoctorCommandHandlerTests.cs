@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.RescheduleByDoctor;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -21,6 +22,7 @@ public class RescheduleByDoctorCommandHandlerTests
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IScheduleRepository> _scheduleRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RescheduleByDoctorCommandHandler _sut;
 
     public RescheduleByDoctorCommandHandlerTests()
@@ -30,6 +32,7 @@ public class RescheduleByDoctorCommandHandlerTests
             _doctorRepositoryMock.Object,
             _scheduleRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -38,11 +41,14 @@ public class RescheduleByDoctorCommandHandlerTests
     public async Task Handle_ShouldSucceed_WhenValidRequest()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var newDate = DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1));
         var newStartTime = new TimeOnly(10, 0);
         var newEndTime = new TimeOnly(11, 0);
         var command = new RescheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             newDate,
             newStartTime,
@@ -53,7 +59,7 @@ public class RescheduleByDoctorCommandHandlerTests
         var patientId = Guid.CreateVersion7();
         var typeId = Guid.CreateVersion7();
         var appointment = CreateAppointment(patientId, doctorId, typeId);
-        var doctor = CreateDoctor(doctorId, command.InitiatorUserId);
+        var doctor = CreateDoctor(doctorId, requesterUserId);
         var schedule = Schedule.Create(
             doctorId,
             newDate.DayOfWeek,
@@ -74,7 +80,7 @@ public class RescheduleByDoctorCommandHandlerTests
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(r => r.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _scheduleRepositoryMock
             .Setup(r =>
@@ -112,7 +118,6 @@ public class RescheduleByDoctorCommandHandlerTests
         // Arrange
         var command = new RescheduleByDoctorCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0)
@@ -138,8 +143,11 @@ public class RescheduleByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorNotFound()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new RescheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
@@ -156,7 +164,7 @@ public class RescheduleByDoctorCommandHandlerTests
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(r => r.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Doctor?)null);
 
         // Act
@@ -175,8 +183,11 @@ public class RescheduleByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowAppointmentConflictException_WhenConflictExists()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new RescheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
@@ -187,7 +198,7 @@ public class RescheduleByDoctorCommandHandlerTests
         var patientId = Guid.CreateVersion7();
         var typeId = Guid.CreateVersion7();
         var appointment = CreateAppointment(patientId, doctorId, typeId);
-        var doctor = CreateDoctor(doctorId, command.InitiatorUserId);
+        var doctor = CreateDoctor(doctorId, requesterUserId);
         var targetPatient = CreatePatient();
         var appointmentType = AppointmentTypeDefinition.Create(
             AppointmentCategory.Other,
@@ -202,7 +213,7 @@ public class RescheduleByDoctorCommandHandlerTests
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(r => r.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _appointmentRepositoryMock
             .Setup(r =>
@@ -247,8 +258,11 @@ public class RescheduleByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenScheduleNotFound()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var command = new RescheduleByDoctorCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
@@ -260,7 +274,7 @@ public class RescheduleByDoctorCommandHandlerTests
         var typeId = Guid.CreateVersion7();
         var appointment = CreateAppointment(patientId, doctorId, typeId);
 
-        var doctor = CreateDoctor(doctorId, command.InitiatorUserId);
+        var doctor = CreateDoctor(doctorId, requesterUserId);
         var targetPatient = CreatePatient();
         var appointmentType = AppointmentTypeDefinition.Create(
             AppointmentCategory.Other,
@@ -275,7 +289,7 @@ public class RescheduleByDoctorCommandHandlerTests
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(r => r.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(doctor);
         _scheduleRepositoryMock
             .Setup(r =>

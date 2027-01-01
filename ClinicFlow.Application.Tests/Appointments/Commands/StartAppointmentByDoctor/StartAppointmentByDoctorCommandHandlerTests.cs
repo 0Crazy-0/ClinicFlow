@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.StartAppointmentByDoctor;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -18,6 +19,7 @@ public class StartAppointmentByDoctorCommandHandlerTests
     private readonly Mock<IDoctorRepository> _doctorRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly StartAppointmentByDoctorCommandHandler _sut;
 
     public StartAppointmentByDoctorCommandHandlerTests()
@@ -26,6 +28,7 @@ public class StartAppointmentByDoctorCommandHandlerTests
             _fakeTime,
             _appointmentRepositoryMock.Object,
             _doctorRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,7 +38,10 @@ public class StartAppointmentByDoctorCommandHandlerTests
     {
         // Arrange
         var initiatorUserId = Guid.CreateVersion7();
-        var command = new StartAppointmentByDoctorCommand(Guid.CreateVersion7(), initiatorUserId);
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(initiatorUserId);
+
+        var command = new StartAppointmentByDoctorCommand(Guid.CreateVersion7());
         var doctor = Doctor.Create(
             initiatorUserId,
             PersonName.Create("Test", null, "Doctor"),
@@ -76,10 +82,7 @@ public class StartAppointmentByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new StartAppointmentByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var command = new StartAppointmentByDoctorCommand(Guid.CreateVersion7());
 
         _appointmentRepositoryMock
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
@@ -101,10 +104,11 @@ public class StartAppointmentByDoctorCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenDoctorNotFound()
     {
         // Arrange
-        var command = new StartAppointmentByDoctorCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        var command = new StartAppointmentByDoctorCommand(Guid.CreateVersion7());
         var appointment = Appointment.Schedule(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -118,7 +122,7 @@ public class StartAppointmentByDoctorCommandHandlerTests
             .Setup(r => r.GetByIdAsync(command.AppointmentId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(appointment);
         _doctorRepositoryMock
-            .Setup(r => r.GetByUserIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByUserIdAsync(requesterUserId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Doctor?)null);
 
         // Act

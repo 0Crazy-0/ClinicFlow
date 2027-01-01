@@ -1,5 +1,6 @@
 using ClinicFlow.Application.Appointments.Queries.DTOs;
 using ClinicFlow.Application.Common.Models;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -18,7 +19,8 @@ public sealed class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandler(
     IPatientRepository patientRepository,
     IAppointmentRepository appointmentRepository,
     IAppointmentConsentGrantRepository consentGrantRepository,
-    TimeProvider timeProvider
+    TimeProvider timeProvider,
+    ICurrentUserService currentUser
 )
     : IRequestHandler<
         GetMinorFamilyMemberAppointmentsByPatientIdQuery,
@@ -31,7 +33,7 @@ public sealed class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandler(
     )
     {
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.RequesterUserId,
+            currentUser.UserId,
             request.PatientId,
             cancellationToken
         )
@@ -78,7 +80,7 @@ public sealed class GetMinorFamilyMemberAppointmentsByPatientIdQueryHandler(
             excludedCategories,
             authorizedCategories,
             authorizedAppointmentIds,
-            request.RequesterUserId,
+            currentUser.UserId,
             request.PageNumber,
             request.PageSize,
             cancellationToken

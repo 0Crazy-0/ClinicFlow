@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.Appointments.Commands.UpdateGuardianNotesByGuardian;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Application.Tests.Shared;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
@@ -25,6 +26,7 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
         new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly UpdateGuardianNotesByGuardianCommandHandler _sut;
 
     public UpdateGuardianNotesByGuardianCommandHandlerTests()
@@ -52,6 +54,7 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
             _appointmentTypeRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
             _appointmentConsentGrantRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -61,10 +64,12 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
     {
         // Arrange
         var authorId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
         var patientId = Guid.CreateVersion7();
         var command = new UpdateGuardianNotesByGuardianCommand(
             Guid.CreateVersion7(),
-            authorId,
             "Updated note"
         );
 
@@ -189,11 +194,7 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenAppointmentNotFound()
     {
         // Arrange
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Notes"
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.CreateVersion7(), "Notes");
 
         _appointmentRepositoryMock
             .Setup(r =>
@@ -218,12 +219,11 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
     {
         // Arrange
         var authorId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
         var patientId = Guid.CreateVersion7();
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            authorId,
-            "Notes"
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.CreateVersion7(), "Notes");
 
         var appointment = Appointment.Schedule(
             patientId,
@@ -268,12 +268,11 @@ public class UpdateGuardianNotesByGuardianCommandHandlerTests
     {
         // Arrange
         var authorId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(authorId);
+
         var patientId = Guid.CreateVersion7();
-        var command = new UpdateGuardianNotesByGuardianCommand(
-            Guid.CreateVersion7(),
-            authorId,
-            "Notes"
-        );
+        var command = new UpdateGuardianNotesByGuardianCommand(Guid.CreateVersion7(), "Notes");
 
         var appointment = Appointment.Schedule(
             patientId,

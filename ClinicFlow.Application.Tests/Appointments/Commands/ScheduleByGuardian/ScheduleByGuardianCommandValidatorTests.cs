@@ -23,7 +23,6 @@ public class ScheduleByGuardianCommandValidatorTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10),
             new TimeOnly(11),
@@ -38,34 +37,10 @@ public class ScheduleByGuardianCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new ScheduleByGuardianCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
-            new TimeOnly(10),
-            new TimeOnly(11)
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenTargetPatientIdIsEmpty()
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
@@ -89,7 +64,6 @@ public class ScheduleByGuardianCommandValidatorTests
         // Arrange
         var command = new ScheduleByGuardianCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
@@ -111,7 +85,6 @@ public class ScheduleByGuardianCommandValidatorTests
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.Empty,
@@ -137,7 +110,6 @@ public class ScheduleByGuardianCommandValidatorTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(-1)),
             new TimeOnly(10),
             new TimeOnly(11)
@@ -160,7 +132,6 @@ public class ScheduleByGuardianCommandValidatorTests
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(12),
             new TimeOnly(11)
@@ -180,7 +151,6 @@ public class ScheduleByGuardianCommandValidatorTests
     {
         // Arrange
         var command = new ScheduleByGuardianCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),

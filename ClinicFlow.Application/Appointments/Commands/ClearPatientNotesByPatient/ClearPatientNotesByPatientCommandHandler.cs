@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,6 +12,7 @@ namespace ClinicFlow.Application.Appointments.Commands.ClearPatientNotesByPatien
 public sealed class ClearPatientNotesByPatientCommandHandler(
     IAppointmentRepository appointmentRepository,
     IFamilyMembershipRepository familyMembershipRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ClearPatientNotesByPatientCommand>
 {
@@ -31,7 +33,7 @@ public sealed class ClearPatientNotesByPatientCommandHandler(
             );
 
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.InitiatorUserId,
+            currentUser.UserId,
             appointment.PatientId,
             cancellationToken
         ) ?? throw new PatientAccessUnauthorizedException(DomainErrors.Patient.UnauthorizedAccess);
