@@ -13,11 +13,7 @@ public class SuspendFamilyMembershipCommandValidatorTests
     public void Validate_ShouldBeValid_WhenAllPropertiesAreProvidedAndValid()
     {
         // Arrange
-        var command = new SuspendFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Court order"
-        );
+        var command = new SuspendFamilyMembershipCommand(Guid.CreateVersion7(), "Court order");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -30,11 +26,7 @@ public class SuspendFamilyMembershipCommandValidatorTests
     public void Validate_ShouldHaveError_WhenMembershipIdIsEmpty()
     {
         // Arrange
-        var command = new SuspendFamilyMembershipCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            "Court order"
-        );
+        var command = new SuspendFamilyMembershipCommand(Guid.Empty, "Court order");
 
         // Act
         var result = _sut.TestValidate(command);
@@ -45,25 +37,6 @@ public class SuspendFamilyMembershipCommandValidatorTests
             .WithErrorMessage(DomainErrors.Validation.InvalidValue);
     }
 
-    [Fact]
-    public void Validate_ShouldHaveError_WhenInitiatorUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new SuspendFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.Empty,
-            "Court order"
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.InitiatorUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -71,11 +44,7 @@ public class SuspendFamilyMembershipCommandValidatorTests
     public void Validate_ShouldHaveError_WhenReasonIsEmptyOrWhiteSpace(string? reason)
     {
         // Arrange
-        var command = new SuspendFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            reason!
-        );
+        var command = new SuspendFamilyMembershipCommand(Guid.CreateVersion7(), reason!);
 
         // Act
         var result = _sut.TestValidate(command);
@@ -91,7 +60,6 @@ public class SuspendFamilyMembershipCommandValidatorTests
     {
         // Arrange
         var command = new SuspendFamilyMembershipCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             new string('a', FamilyMembership.MaxSuspensionReasonLength + 1)
         );

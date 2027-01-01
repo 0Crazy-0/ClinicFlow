@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.RevokeFamilyMember;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -17,6 +18,7 @@ public class RevokeFamilyMemberCommandHandlerTests
     private readonly Mock<IAppointmentRepository> _appointmentRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly RevokeFamilyMemberCommandHandler _sut;
 
     public RevokeFamilyMemberCommandHandlerTests()
@@ -41,6 +43,7 @@ public class RevokeFamilyMemberCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _appointmentRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -49,15 +52,18 @@ public class RevokeFamilyMemberCommandHandlerTests
     public async Task Handle_ShouldRevokeMembershipAndSaveChanges_WhenValidCommand()
     {
         // Arrange
-        var ownerUserId = Guid.CreateVersion7();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
         var startedAt = _fakeTime.GetUtcNow();
-        var membership = CreateFamilyMembership(patientId, ownerUserId, startedAt);
+        var membership = CreateFamilyMembership(patientId, requesterUserId, startedAt);
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
         var revokeTime = _fakeTime.GetUtcNow();
 
-        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -148,7 +154,7 @@ public class RevokeFamilyMemberCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
     {
         // Arrange
-        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), Guid.CreateVersion7());
+        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7());
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -210,8 +216,11 @@ public class RevokeFamilyMemberCommandHandlerTests
         // Arrange
         var patientId = Guid.CreateVersion7();
         var ownerUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(ownerUserId);
+
         var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
-        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -279,8 +288,11 @@ public class RevokeFamilyMemberCommandHandlerTests
         // Arrange
         var ownerUserId = Guid.CreateVersion7();
         var patientId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(ownerUserId);
+
         var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
-        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -354,6 +366,10 @@ public class RevokeFamilyMemberCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenRequesterIsNotMembershipOwner()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
         var membership = CreateFamilyMembership(
             patientId,
@@ -363,7 +379,7 @@ public class RevokeFamilyMemberCommandHandlerTests
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
-        var command = new RevokeFamilyMemberCommand(Guid.CreateVersion7(), membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -419,13 +435,16 @@ public class RevokeFamilyMemberCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenPatientHasNoOwnSelfMembership()
     {
         // Arrange
-        var ownerUserId = Guid.CreateVersion7();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
+        var membership = CreateFamilyMembership(patientId, requesterUserId, _fakeTime.GetUtcNow());
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
-        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -481,13 +500,16 @@ public class RevokeFamilyMemberCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenPatientHasUpcomingAppointmentRequiringGuardianForMinor()
     {
         // Arrange
-        var ownerUserId = Guid.CreateVersion7();
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var patientId = Guid.CreateVersion7();
-        var membership = CreateFamilyMembership(patientId, ownerUserId, _fakeTime.GetUtcNow());
+        var membership = CreateFamilyMembership(patientId, requesterUserId, _fakeTime.GetUtcNow());
 
         _fakeTime.Advance(TimeSpan.FromDays(1));
 
-        var command = new RevokeFamilyMemberCommand(ownerUserId, membership.Id);
+        var command = new RevokeFamilyMemberCommand(membership.Id);
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))

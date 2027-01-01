@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.LeaveFamilyMembership;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
@@ -18,6 +19,7 @@ public class LeaveFamilyMembershipCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly LeaveFamilyMembershipCommandHandler _sut;
 
     public LeaveFamilyMembershipCommandHandlerTests()
@@ -26,6 +28,7 @@ public class LeaveFamilyMembershipCommandHandlerTests
             _familyMembershipRepositoryMock.Object,
             _patientRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -35,6 +38,9 @@ public class LeaveFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var userId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
         var patientId = Guid.CreateVersion7();
         var startedAt = _fakeTime.GetUtcNow().UtcDateTime;
         var membership = CreateFamilyMembership(patientId, userId, startedAt);
@@ -54,7 +60,7 @@ public class LeaveFamilyMembershipCommandHandlerTests
             startedAt
         );
 
-        var command = new LeaveFamilyMembershipCommand(userId, patientId);
+        var command = new LeaveFamilyMembershipCommand(patientId);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -81,8 +87,11 @@ public class LeaveFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var userId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
         var patientId = Guid.CreateVersion7();
-        var command = new LeaveFamilyMembershipCommand(userId, patientId);
+        var command = new LeaveFamilyMembershipCommand(patientId);
 
         _familyMembershipRepositoryMock
             .Setup(x =>
@@ -118,18 +127,15 @@ public class LeaveFamilyMembershipCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
     {
         // Arrange
-        var command = new LeaveFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7()
-        );
+        var userId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
+        var command = new LeaveFamilyMembershipCommand(Guid.CreateVersion7());
 
         _familyMembershipRepositoryMock
             .Setup(x =>
-                x.GetActiveMembershipAsync(
-                    command.UserId,
-                    command.PatientId,
-                    It.IsAny<CancellationToken>()
-                )
+                x.GetActiveMembershipAsync(userId, command.PatientId, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync((FamilyMembership?)null);
 
@@ -155,6 +161,9 @@ public class LeaveFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var userId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(userId);
+
         var patientId = Guid.CreateVersion7();
         var membership = CreateFamilyMembership(
             patientId,
@@ -162,7 +171,7 @@ public class LeaveFamilyMembershipCommandHandlerTests
             _fakeTime.GetUtcNow().UtcDateTime
         );
 
-        var command = new LeaveFamilyMembershipCommand(userId, patientId);
+        var command = new LeaveFamilyMembershipCommand(patientId);
 
         _familyMembershipRepositoryMock
             .Setup(x =>

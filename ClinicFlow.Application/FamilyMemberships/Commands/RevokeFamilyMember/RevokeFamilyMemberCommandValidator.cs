@@ -8,9 +8,6 @@ public sealed class RevokeFamilyMemberCommandValidator
 {
     public RevokeFamilyMemberCommandValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.MembershipId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

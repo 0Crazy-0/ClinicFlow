@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -12,8 +13,8 @@ namespace ClinicFlow.Application.FamilyMemberships.Commands.SuspendFamilyMembers
 /// </summary>
 public sealed class SuspendFamilyMembershipCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
-    IUserRepository userRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<SuspendFamilyMembershipCommand>
 {
@@ -49,19 +50,9 @@ public sealed class SuspendFamilyMembershipCommandHandler(
                         request.MembershipId
                     );
 
-                var initiator = await userRepository.GetByIdAsync(
-                    request.InitiatorUserId,
-                    cancellationToken
-                )
-                    ?? throw new EntityNotFoundException(
-                        DomainErrors.General.NotFound,
-                        nameof(User),
-                        request.InitiatorUserId
-                    );
-
                 membership.Suspend(
-                    request.InitiatorUserId,
-                    initiator.Role,
+                    currentUser.UserId,
+                    currentUser.Role,
                     request.Reason,
                     timeProvider.GetUtcNow()
                 );

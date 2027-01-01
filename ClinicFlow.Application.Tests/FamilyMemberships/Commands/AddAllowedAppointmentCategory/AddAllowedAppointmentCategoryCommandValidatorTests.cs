@@ -16,7 +16,6 @@ public class AddAllowedAppointmentCategoryCommandValidatorTests
         var command = new AddAllowedAppointmentCategoryCommand(
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             AppointmentCategory.Pediatrics
         );
 
@@ -28,31 +27,10 @@ public class AddAllowedAppointmentCategoryCommandValidatorTests
     }
 
     [Fact]
-    public void Validate_ShouldHaveError_WhenRequesterUserIdIsEmpty()
-    {
-        // Arrange
-        var command = new AddAllowedAppointmentCategoryCommand(
-            Guid.Empty,
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            AppointmentCategory.Pediatrics
-        );
-
-        // Act
-        var result = _sut.TestValidate(command);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.RequesterUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
-    [Fact]
     public void Validate_ShouldHaveError_WhenTargetUserIdIsEmpty()
     {
         // Arrange
         var command = new AddAllowedAppointmentCategoryCommand(
-            Guid.CreateVersion7(),
             Guid.Empty,
             Guid.CreateVersion7(),
             AppointmentCategory.Pediatrics
@@ -73,7 +51,6 @@ public class AddAllowedAppointmentCategoryCommandValidatorTests
         // Arrange
         var command = new AddAllowedAppointmentCategoryCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             Guid.Empty,
             AppointmentCategory.Pediatrics
         );
@@ -92,7 +69,6 @@ public class AddAllowedAppointmentCategoryCommandValidatorTests
     {
         // Arrange
         var command = new AddAllowedAppointmentCategoryCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             (AppointmentCategory)999

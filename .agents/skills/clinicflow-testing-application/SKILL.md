@@ -34,7 +34,7 @@ var result = await _sut.Handle(command, TestContext.Current.CancellationToken);
 
 // Assert
 capturedPatient.Should().NotBeNull();
-capturedPatient.UserId.Should().Be(command.UserId);
+capturedPatient.DateOfBirth.Should().Be(command.DateOfBirth);
 ```
 
 ## EntityNotFoundException
@@ -151,12 +151,12 @@ This applies regardless of the specific write method: `CreateRangeAsync`, `Updat
 
 For handlers that utilize `unitOfWork.ExecuteWithLockAsync(...)`:
 
-- **Create Handlers**: Do NOT verify `ExecuteWithLockAsync` in the data validation test (`WhenValidCommand`). Verify it in the persistence verification test (`ShouldCallRepositoryCreateAndSaveChanges_WhenValidCommand`) or other persistence tests using the specific lock key (`command.UserId` / `command.DoctorId`):
+- **Create Handlers**: Do NOT verify `ExecuteWithLockAsync` in the data validation test (`WhenValidCommand`). Verify it in the persistence verification test (`ShouldCallRepositoryCreateAndSaveChanges_WhenValidCommand`) or other persistence tests using the specific lock key (for example, `command.DoctorId`):
 
 ```csharp
 _unitOfWorkMock.Verify(
     x => x.ExecuteWithLockAsync(
-        command.UserId,
+        command.DoctorId,
         It.IsAny<Func<CancellationToken, Task<Guid>>>(),
         It.IsAny<CancellationToken>()
     ),

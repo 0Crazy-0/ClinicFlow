@@ -370,7 +370,6 @@ public class PreCheckPatientDuplicatesQueryHandlerTests
 
     private static PreCheckPatientDuplicatesQuery CreateQuery(string? ssnLast4 = null) =>
         new(
-            Guid.CreateVersion7(),
             "Twilight",
             "Sparkle",
             new DateOnly(1990, 3, 20),

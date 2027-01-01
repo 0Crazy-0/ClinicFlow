@@ -64,15 +64,19 @@ public void CancelByStaff_ShouldThrowArgumentNullException_WhenReasonIsNull()
 {
     // Arrange
     var appointment = CreateAppointment();
-    var args = new StaffCancellationArgs
-    {
-        InitiatorUserId = Guid.CreateVersion7(),
-        Reason = null!,
-        CancelledAt = _fakeTime.GetUtcNow().UtcDateTime,
-    };
+    var args = new StaffCancellationArgs { Reason = null! };
 
     // Act
-    var act = () => AppointmentCancellationService.CancelByStaff(appointment, args);
+    var act = () =>
+        AppointmentCancellationService.CancelByStaff(
+            appointment,
+            args,
+            new StaffCancellationContext
+            {
+                InitiatorUserId = Guid.CreateVersion7(),
+                CancelledAt = _fakeTime.GetUtcNow(),
+            }
+        );
 
     // Assert
     act.Should().Throw<ArgumentNullException>();

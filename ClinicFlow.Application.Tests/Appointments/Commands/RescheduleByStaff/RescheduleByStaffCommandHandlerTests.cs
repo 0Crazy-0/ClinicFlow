@@ -40,7 +40,6 @@ public class RescheduleByStaffCommandHandlerTests
         var newEndTime = new TimeOnly(11, 0);
         var command = new RescheduleByStaffCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             newDate,
             newStartTime,
             newEndTime
@@ -113,7 +112,6 @@ public class RescheduleByStaffCommandHandlerTests
         // Arrange
         var command = new RescheduleByStaffCommand(
             Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
             new TimeOnly(11, 0)
@@ -140,7 +138,6 @@ public class RescheduleByStaffCommandHandlerTests
     {
         // Arrange
         var command = new RescheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),
@@ -206,7 +203,6 @@ public class RescheduleByStaffCommandHandlerTests
     {
         // Arrange
         var command = new RescheduleByStaffCommand(
-            Guid.CreateVersion7(),
             Guid.CreateVersion7(),
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
             new TimeOnly(10, 0),

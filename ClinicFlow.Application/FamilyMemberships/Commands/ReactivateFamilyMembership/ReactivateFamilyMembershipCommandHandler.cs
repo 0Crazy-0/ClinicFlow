@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -12,8 +13,8 @@ namespace ClinicFlow.Application.FamilyMemberships.Commands.ReactivateFamilyMemb
 /// </summary>
 public sealed class ReactivateFamilyMembershipCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
-    IUserRepository userRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<ReactivateFamilyMembershipCommand>
 {
@@ -49,16 +50,6 @@ public sealed class ReactivateFamilyMembershipCommandHandler(
                         request.MembershipId
                     );
 
-                var initiator = await userRepository.GetByIdAsync(
-                    request.InitiatorUserId,
-                    cancellationToken
-                )
-                    ?? throw new EntityNotFoundException(
-                        DomainErrors.General.NotFound,
-                        nameof(User),
-                        request.InitiatorUserId
-                    );
-
                 var memberHasActiveSelfMembership =
                     await familyMembershipRepository.HasActiveSelfMembershipByUserIdAsync(
                         membership.UserId,
@@ -72,8 +63,8 @@ public sealed class ReactivateFamilyMembershipCommandHandler(
                     );
 
                 membership.Reactivate(
-                    request.InitiatorUserId,
-                    initiator.Role,
+                    currentUser.UserId,
+                    currentUser.Role,
                     memberHasActiveSelfMembership,
                     activeFamilyMemberCount,
                     timeProvider.GetUtcNow()

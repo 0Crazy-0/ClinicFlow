@@ -221,7 +221,7 @@ Verifies that handlers returning paginated results correctly assert structural e
 **Application**:
 - `RevokeFamilyMemberCommandHandlerTests`: Verifies the end-to-end revocation flow, ensuring the handler correctly orchestrates repository checks, applies domain rules, and throws appropriate exceptions when business constraints are violated.
 
-- `RevokeFamilyMemberCommandValidatorTests`: Verifies that the command validator enforces non-empty identifiers for both the owner user and the patient.
+- `RevokeFamilyMemberCommandValidatorTests`: Verifies that the command validator enforces a non-empty membership identifier.
 
 ---
 

@@ -1,12 +1,12 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.SuspendFamilyMembership;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Interfaces;
 using ClinicFlow.Domain.Interfaces.Repositories;
-using ClinicFlow.Domain.ValueObjects;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 
@@ -15,9 +15,9 @@ namespace ClinicFlow.Application.Tests.FamilyMemberships.Commands.SuspendFamilyM
 public class SuspendFamilyMembershipCommandHandlerTests
 {
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
-    private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly FakeTimeProvider _fakeTime = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly SuspendFamilyMembershipCommandHandler _sut;
 
     public SuspendFamilyMembershipCommandHandlerTests()
@@ -40,8 +40,8 @@ public class SuspendFamilyMembershipCommandHandlerTests
 
         _sut = new SuspendFamilyMembershipCommandHandler(
             _familyMembershipRepositoryMock.Object,
-            _userRepositoryMock.Object,
             _fakeTime,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -51,12 +51,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateMembership();
-        var initiator = CreateAdminUser();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            initiator.Id,
-            "Court order"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -66,17 +67,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
 
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
-
         // Act
         await _sut.Handle(command, TestContext.Current.CancellationToken);
 
         // Assert
         membership.Status.Should().Be(FamilyMembershipStatus.Suspended);
         membership.SuspendedAt.Should().Be(_fakeTime.GetUtcNow());
-        membership.SuspendedByUserId.Should().Be(command.InitiatorUserId);
+        membership.SuspendedByUserId.Should().Be(requesterUserId);
         membership.SuspensionReason.Should().Be(command.Reason);
 
         _familyMembershipRepositoryMock.Verify(
@@ -85,10 +82,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
         );
         _familyMembershipRepositoryMock.Verify(
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()),
             Times.Once
         );
         _unitOfWorkMock.Verify(
@@ -107,11 +100,7 @@ public class SuspendFamilyMembershipCommandHandlerTests
     public async Task Handle_ShouldThrowEntityNotFoundException_WhenMembershipDoesNotExist()
     {
         // Arrange
-        var command = new SuspendFamilyMembershipCommand(
-            Guid.CreateVersion7(),
-            Guid.CreateVersion7(),
-            "Court order"
-        );
+        var command = new SuspendFamilyMembershipCommand(Guid.CreateVersion7(), "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -134,10 +123,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
             x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
@@ -155,11 +140,7 @@ public class SuspendFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateMembership();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            Guid.CreateVersion7(),
-            "Court order"
-        );
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -186,66 +167,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
             x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
             Times.Once
         );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
-            Times.Never
-        );
-        _unitOfWorkMock.Verify(
-            x =>
-                x.ExecuteWithLockAsync(
-                    membership.UserId,
-                    It.IsAny<Func<CancellationToken, Task>>(),
-                    It.IsAny<CancellationToken>()
-                ),
-            Times.Once
-        );
-        _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_ShouldThrowEntityNotFoundException_WhenInitiatorDoesNotExist()
-    {
-        // Arrange
-        var membership = CreateMembership();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            Guid.CreateVersion7(),
-            "Court order"
-        );
-
-        _familyMembershipRepositoryMock
-            .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(membership.UserId);
-
-        _familyMembershipRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((User?)null);
-
-        // Act
-        var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exceptionAssertion = await act.Should()
-            .ThrowAsync<EntityNotFoundException>()
-            .WithMessage(DomainErrors.General.NotFound);
-        exceptionAssertion.Which.EntityName.Should().Be(nameof(User));
-
-        _familyMembershipRepositoryMock.Verify(
-            x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _familyMembershipRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
-        _userRepositoryMock.Verify(
-            x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()),
-            Times.Once
-        );
         _unitOfWorkMock.Verify(
             x =>
                 x.ExecuteWithLockAsync(
@@ -263,16 +184,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
     {
         // Arrange
         var membership = CreateMembership();
-        var initiator = User.CreatePending(
-            EmailAddress.Create("patient@clinic.com"),
-            PhoneNumber.Create("555-1234")
-        );
+        var requesterUserId = Guid.CreateVersion7();
 
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            initiator.Id,
-            "Court order"
-        );
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Patient);
+
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -281,10 +199,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -315,12 +229,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
             Guid.CreateVersion7(),
             _fakeTime.GetUtcNow()
         );
-        var initiator = CreateAdminUser();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            initiator.Id,
-            "Court order"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -329,10 +244,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -366,12 +277,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
             _fakeTime.GetUtcNow()
         );
 
-        var initiator = CreateAdminUser();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            initiator.Id,
-            "Court order"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -380,10 +292,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -413,12 +321,13 @@ public class SuspendFamilyMembershipCommandHandlerTests
 
         membership.Leave(FamilyMembership.MinimumAgeToLeave, _fakeTime.GetUtcNow().AddDays(1));
 
-        var initiator = CreateAdminUser();
-        var command = new SuspendFamilyMembershipCommand(
-            membership.Id,
-            initiator.Id,
-            "Court order"
-        );
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
+        _currentUserServiceMock.Setup(x => x.Role).Returns(UserRole.Admin);
+
+        var command = new SuspendFamilyMembershipCommand(membership.Id, "Court order");
 
         _familyMembershipRepositoryMock
             .Setup(x => x.GetUserIdByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
@@ -427,10 +336,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
         _familyMembershipRepositoryMock
             .Setup(x => x.GetByIdAsync(command.MembershipId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(membership);
-
-        _userRepositoryMock
-            .Setup(x => x.GetByIdAsync(command.InitiatorUserId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(initiator);
 
         // Act
         var act = () => _sut.Handle(command, TestContext.Current.CancellationToken);
@@ -459,15 +364,6 @@ public class SuspendFamilyMembershipCommandHandlerTests
             PatientRelationship.Parent,
             FamilyMembershipAccessLevel.Full,
             FamilyMembership.MinimumAdultAge,
-            _fakeTime.GetUtcNow()
-        );
-
-    private User CreateAdminUser() =>
-        User.Create(
-            EmailAddress.Create("CozyGlow@clinic.com"),
-            "hashedpassword123",
-            PhoneNumber.Create("555-1234"),
-            UserRole.Admin,
             _fakeTime.GetUtcNow()
         );
 }

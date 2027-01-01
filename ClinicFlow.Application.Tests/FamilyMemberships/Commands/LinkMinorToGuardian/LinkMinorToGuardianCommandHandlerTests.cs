@@ -1,8 +1,10 @@
 using AwesomeAssertions;
 using ClinicFlow.Application.FamilyMemberships.Commands.LinkMinorToGuardian;
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Domain.Events.FamilyMemberships;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
@@ -21,6 +23,7 @@ public class LinkMinorToGuardianCommandHandlerTests
     private readonly Mock<IPatientRepository> _patientRepositoryMock = new();
     private readonly Mock<IFamilyMembershipRepository> _familyMembershipRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
+    private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
     private readonly LinkMinorToGuardianCommandHandler _sut;
 
     public LinkMinorToGuardianCommandHandlerTests()
@@ -42,6 +45,7 @@ public class LinkMinorToGuardianCommandHandlerTests
             _fakeTime,
             _patientRepositoryMock.Object,
             _familyMembershipRepositoryMock.Object,
+            _currentUserServiceMock.Object,
             _unitOfWorkMock.Object
         );
     }
@@ -50,6 +54,10 @@ public class LinkMinorToGuardianCommandHandlerTests
     public async Task Handle_ShouldLinkMinorToGuardianAndSaveChanges_WhenValidCommand()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var minorPatient = CreateMinorPatient();
         var guardianPatient = CreateGuardianPatient();
         var guardianUserId = Guid.CreateVersion7();
@@ -138,6 +146,14 @@ public class LinkMinorToGuardianCommandHandlerTests
         capturedMembership.Role.Should().Be(command.Relationship);
         capturedMembership.LegalAuthority.Should().Be(command.LegalAuthority);
         capturedMembership.AccessLevel.Should().Be(FamilyMembershipAccessLevel.Full);
+
+        var linkedEvent = capturedMembership
+            .DomainEvents.OfType<MinorLinkedToGuardianEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        linkedEvent.ReceptionistUserId.Should().Be(requesterUserId);
 
         _unitOfWorkMock.Verify(
             x =>
@@ -678,6 +694,10 @@ public class LinkMinorToGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenMaxActiveFamilyMembersExceeded()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var minorPatient = CreateMinorPatient();
         var guardianPatient = CreateGuardianPatient();
         var guardianUserId = Guid.CreateVersion7();
@@ -763,6 +783,10 @@ public class LinkMinorToGuardianCommandHandlerTests
     public async Task Handle_ShouldThrowDomainValidationException_WhenMinorPatientIsAdult()
     {
         // Arrange
+        var requesterUserId = Guid.CreateVersion7();
+
+        _currentUserServiceMock.Setup(x => x.UserId).Returns(requesterUserId);
+
         var adultPatient = CreateGuardianPatient();
         var guardianPatient = CreateGuardianPatient();
         var guardianUserId = Guid.CreateVersion7();
@@ -847,14 +871,7 @@ public class LinkMinorToGuardianCommandHandlerTests
     private static LinkMinorToGuardianCommand CreateCommand(
         Guid minorPatientId,
         Guid guardianUserId
-    ) =>
-        new(
-            Guid.CreateVersion7(),
-            minorPatientId,
-            guardianUserId,
-            PatientRelationship.Parent,
-            LegalAuthorityType.Parent
-        );
+    ) => new(minorPatientId, guardianUserId, PatientRelationship.Parent, LegalAuthorityType.Parent);
 
     private Patient CreateMinorPatient() =>
         Patient.CreateProfile(

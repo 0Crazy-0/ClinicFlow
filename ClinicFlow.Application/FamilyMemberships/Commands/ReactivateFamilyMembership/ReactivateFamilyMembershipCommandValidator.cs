@@ -9,8 +9,5 @@ public sealed class ReactivateFamilyMembershipCommandValidator
     public ReactivateFamilyMembershipCommandValidator()
     {
         RuleFor(x => x.MembershipId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

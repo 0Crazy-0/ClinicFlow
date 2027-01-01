@@ -8,9 +8,6 @@ public sealed class ChangeAccessLevelCommandValidator : AbstractValidator<Change
 {
     public ChangeAccessLevelCommandValidator()
     {
-        RuleFor(x => x.RequesterUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.TargetUserId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.NewAccessLevel)

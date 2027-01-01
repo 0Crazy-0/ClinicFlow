@@ -1,3 +1,4 @@
+using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Exceptions.Base;
@@ -11,6 +12,7 @@ public sealed class LeaveFamilyMembershipCommandHandler(
     IFamilyMembershipRepository familyMembershipRepository,
     IPatientRepository patientRepository,
     TimeProvider timeProvider,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<LeaveFamilyMembershipCommand>
 {
@@ -22,7 +24,7 @@ public sealed class LeaveFamilyMembershipCommandHandler(
     {
         if (
             await familyMembershipRepository.HasSuspendedMembershipAsync(
-                request.UserId,
+                currentUser.UserId,
                 request.PatientId,
                 cancellationToken
             )
@@ -30,7 +32,7 @@ public sealed class LeaveFamilyMembershipCommandHandler(
             throw new DomainValidationException(DomainErrors.FamilyMembership.Suspended);
 
         var membership = await familyMembershipRepository.GetActiveMembershipAsync(
-            request.UserId,
+            currentUser.UserId,
             request.PatientId,
             cancellationToken
         )

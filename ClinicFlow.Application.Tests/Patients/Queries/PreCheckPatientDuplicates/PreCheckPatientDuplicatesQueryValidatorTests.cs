@@ -22,7 +22,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Fluttershy",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -48,7 +47,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Rainbow",
             "Dash",
             new DateOnly(1999, 5, 15),
@@ -74,7 +72,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Sunset",
             "Shimmer",
             new DateOnly(1999, 5, 15),
@@ -95,34 +92,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
         result.ShouldNotHaveValidationErrorFor(x => x.SsnLast4);
     }
 
-    [Fact]
-    public void Validate_ShouldHaveError_WhenReceptionistUserIdIsEmpty()
-    {
-        // Arrange
-        var query = new PreCheckPatientDuplicatesQuery(
-            Guid.Empty,
-            "Pinkie",
-            "Pie",
-            new DateOnly(1999, 5, 15),
-            BiologicalSex.Female,
-            "Sugarcube Corner",
-            AddressState.California,
-            "90210",
-            Country.UnitedStates,
-            "pinkie@clinicflow.test",
-            "+1 555 1234567",
-            "1234"
-        );
-
-        // Act
-        var result = _sut.TestValidate(query);
-
-        // Assert
-        result
-            .ShouldHaveValidationErrorFor(x => x.ReceptionistUserId)
-            .WithErrorMessage(DomainErrors.Validation.InvalidValue);
-    }
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -131,7 +100,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             firstName!,
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -159,7 +127,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "A",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -187,7 +154,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             new string('A', PersonName.MaximumLength + 1),
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -218,7 +184,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Rarity",
             lastName!,
             new DateOnly(1999, 5, 15),
@@ -246,7 +211,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Twilight",
             "S",
             new DateOnly(1999, 5, 15),
@@ -274,7 +238,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Discord",
             new string('A', PersonName.MaximumLength + 1),
             new DateOnly(1999, 5, 15),
@@ -302,7 +265,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Apple Bloom",
             "Tests",
             DateOnly.FromDateTime(_fakeTime.GetUtcNow().UtcDateTime.AddDays(1)),
@@ -330,7 +292,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Changeling",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -358,7 +319,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Trixie",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -389,7 +349,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Derpy",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -417,7 +376,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Princess Celestia",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -445,7 +403,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Princess Luna",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -476,7 +433,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "DJ pony-3",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -504,7 +460,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Octavia",
             "Melody",
             new DateOnly(1999, 5, 15),
@@ -532,7 +487,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Applejack",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -563,7 +517,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Lyra",
             "Tests",
             new DateOnly(1999, 5, 15),
@@ -591,7 +544,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Maud",
             "Pie",
             new DateOnly(1999, 5, 15),
@@ -620,7 +572,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
         // Arrange
 
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Marble",
             "Pie",
             new DateOnly(1999, 5, 15),
@@ -651,7 +602,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Bon Bon",
             "Tets",
             new DateOnly(1999, 5, 15),
@@ -680,7 +630,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
         // Arrange
         var phone = new string('1', PhoneNumber.MinimumLength - 1);
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Cloudy Quartz",
             "Pie",
             new DateOnly(1999, 5, 15),
@@ -708,7 +657,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Igneous Rock",
             "Pie",
             new DateOnly(1999, 5, 15),
@@ -740,7 +688,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "scootaloo",
             "Pie",
             new DateOnly(1999, 5, 15),
@@ -774,7 +721,6 @@ public class PreCheckPatientDuplicatesQueryValidatorTests
     {
         // Arrange
         var query = new PreCheckPatientDuplicatesQuery(
-            Guid.CreateVersion7(),
             "Starlight",
             "Glimmer",
             new DateOnly(1999, 5, 15),

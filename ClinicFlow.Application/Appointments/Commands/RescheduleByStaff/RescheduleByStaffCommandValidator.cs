@@ -7,9 +7,6 @@ public sealed class RescheduleByStaffCommandValidator : AbstractValidator<Resche
 {
     public RescheduleByStaffCommandValidator(TimeProvider timeProvider)
     {
-        RuleFor(x => x.InitiatorUserId)
-            .NotEmpty()
-            .WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.AppointmentId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.NewDate)
             .GreaterThanOrEqualTo(_ => DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime))

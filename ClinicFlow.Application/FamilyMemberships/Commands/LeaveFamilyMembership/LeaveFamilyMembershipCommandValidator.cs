@@ -8,7 +8,6 @@ public sealed class LeaveFamilyMembershipCommandValidator
 {
     public LeaveFamilyMembershipCommandValidator()
     {
-        RuleFor(x => x.UserId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
         RuleFor(x => x.PatientId).NotEmpty().WithMessage(DomainErrors.Validation.InvalidValue);
     }
 }

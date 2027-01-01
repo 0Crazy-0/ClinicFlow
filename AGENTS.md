@@ -191,11 +191,8 @@ public class MetadataFormValidationPolicy(IJsonSchemaValidator jsonSchemaValidat
 - Every Command/Query must be `sealed record` with a primary constructor:
 
 ```csharp
-public sealed record CancelAppointmentByDoctorCommand(
-    Guid AppointmentId,
-    Guid InitiatorUserId,
-    string? Reason
-) : IRequest;
+public sealed record CancelAppointmentByDoctorCommand(Guid AppointmentId, string? Reason)
+    : IRequest;
 ```
 
 - Queries that return data use `IRequest<TResult>`.
@@ -223,7 +220,7 @@ public sealed class CancelAppointmentByDoctorCommandHandler(
     TimeProvider timeProvider,
     IAppointmentRepository appointmentRepository,
     IDoctorRepository doctorRepository,
-    IMedicalSpecialtyRepository specialtyRepository,
+    ICurrentUserService currentUser,
     IUnitOfWork unitOfWork
 ) : IRequestHandler<CancelAppointmentByDoctorCommand> { ... }
 ```
