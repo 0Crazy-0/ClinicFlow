@@ -4,6 +4,7 @@ using ClinicFlow.Application.Interfaces;
 using ClinicFlow.Domain.Common;
 using ClinicFlow.Domain.Entities;
 using ClinicFlow.Domain.Enums;
+using ClinicFlow.Domain.Events.FamilyMemberships;
 using ClinicFlow.Domain.Exceptions.Base;
 using ClinicFlow.Domain.Exceptions.Patients;
 using ClinicFlow.Domain.Interfaces;
@@ -145,6 +146,14 @@ public class LinkMinorToGuardianCommandHandlerTests
         capturedMembership.Role.Should().Be(command.Relationship);
         capturedMembership.LegalAuthority.Should().Be(command.LegalAuthority);
         capturedMembership.AccessLevel.Should().Be(FamilyMembershipAccessLevel.Full);
+
+        var linkedEvent = capturedMembership
+            .DomainEvents.OfType<MinorLinkedToGuardianEvent>()
+            .Should()
+            .ContainSingle()
+            .Subject;
+
+        linkedEvent.ReceptionistUserId.Should().Be(requesterUserId);
 
         _unitOfWorkMock.Verify(
             x =>
